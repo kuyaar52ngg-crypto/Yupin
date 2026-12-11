@@ -1,16 +1,16 @@
-import {buyer,checkoutCookie,ensureOrigin,login,logout} from "@/lib/auth";
+import {buyer,checkoutCookie,ensureOrigin,login,logout,register,session} from "@/lib/auth";
 import {browse,saveProduct,upload} from "@/lib/catalog";
 import {parseChat} from "@/lib/chat";
 import {excelConfirm,excelPreview,excelTemplate} from "@/lib/excel";
-import {changeStatus,checkout,importOrder,orderDetail,orderList,postMessage} from "@/lib/orders";
+import {changeStatus,checkout,customerOrders,importOrder,orderDetail,orderList,postMessage} from "@/lib/orders";
 import {formFile,integer,json,MAX_PHOTO,Problem} from "@/lib/validate";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
-function output(value:unknown,status=200,cookie:string|null=null) {
+function output(value:unknown,status=200,cookies:string|null|string[]=null) {
   const headers=new Headers({"Cache-Control":"private, no-store"});
-  if(cookie)headers.append("Set-Cookie",cookie);
+  for(const cookie of Array.isArray(cookies)?cookies:cookies?[cookies]:[]) headers.append("Set-Cookie",cookie);
   return Response.json(value,{status,headers});
 }
 function id(value:string) {return integer(Number(value),"Номер");}
@@ -27,14 +27,25 @@ async function handle(request:Request, context:Route) {
   try {
     if(post) ensureOrigin(request);
     if(route==="session"&&!post){
-      return output({authenticated:!!await buyer(request,false)},200,checkoutCookie(request).header);
+      const viewer=await session(request);
+      return output({authenticated:!!viewer,role:viewer?.role??null},200,checkoutCookie(request).header);
     }
-    if(route==="login"&&post) return output({authenticated:true},200,await login(request,await json(request)));
+    if((route==="login"||route==="register")&&post){
+      const action=route==="login"?login:register;
+      const result=await action(request,await json(request));
+      return output({authenticated:true,role:result.role},route==="login"?200:201,result.cookies);
+    }
     if(route==="logout"&&post) return output({authenticated:false},200,await logout(request));
+    if(route==="account/orders"&&!post){
+      const viewer=await session(request);
+      if(viewer?.role!=="customer") throw new Problem("Войдите в аккаунт покупателя.",viewer?403:401);
+      return output(await customerOrders(viewer.id,query));
+    }
     if(path[0]==="products"&&!post&&path.length<=2) return output(await browse(query,false,path[1]===undefined?undefined:id(path[1])));
     if(route==="orders"&&post) {
       const cookie=checkoutCookie(request);
-      return output(await checkout(await json(request),cookie.fingerprint),200,cookie.header);
+      const viewer=await session(request);
+      return output(await checkout(await json(request),cookie.fingerprint,viewer?.role==="customer"?viewer.id:undefined),200,cookie.header);
     }
     if(path[0]==="track"&&path.length>=2) {
       const key=token(path[1]);

@@ -9,6 +9,7 @@ interface Item {
   name: string;
   price: number;
   description: string;
+  category: string;
   thumbnail: string;
   photos: Photo[];
 }
@@ -158,25 +159,24 @@ function ProductCard({item, onAdd}: {item: Item; onAdd: (item: Item) => void}) {
     <a className="card-image" href={path} aria-label={item.name}><Image url={item.thumbnail} alt={item.name}/></a>
     <div className="card-info">
       <div><a className="card-name" href={path}>{item.name}</a>
-        <p className="card-summary">{item.description}</p><p className="card-price">{money.format(item.price)}</p>
+        <p className="card-summary">{item.category || item.description}</p><p className="card-price">{money.format(item.price)}</p>
       </div>
       <button className="icon-btn" type="button" aria-label={`В корзину: ${item.name}`} onClick={() => onAdd(item)}><Icon name="add"/></button>
     </div>
   </article>;
 }
 
-function Catalog() {
-  const [search, setSearch] = useState<URLSearchParams | null>(null);
+function Catalog({searchQuery}: {searchQuery: string}) {
+  const search = new URLSearchParams(searchQuery);
   const [toast, setToast] = useState("");
-  const term = search?.get("q") ?? "";
-  const category = search?.get("category");
-  const query = search ? new URLSearchParams({page: search.get("page") ?? "1"}) : null;
-  if (query && term) query.set("q", term);
-  if (query && category) query.set("category", category);
-  const {data, error, retry} = usePublicLoad<CatalogPage>(query ? `/api/products?${query}` : null);
+  const term = search.get("q") ?? "";
+  const category = search.get("category");
+  const query = new URLSearchParams({page: search.get("page") ?? "1"});
+  if (term) query.set("q", term);
+  if (category) query.set("category", category);
+  const {data, error, retry} = usePublicLoad<CatalogPage>(`/api/products?${query}`);
 
   usePageTitle("Магазин вещей для дома");
-  useEffect(() => setSearch(new URLSearchParams(location.search)), []);
   useEffect(() => {
     if (data && location.hash === "#catalog") document.getElementById("catalog")?.scrollIntoView();
   }, [data]);
@@ -186,22 +186,26 @@ function Catalog() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  if (!data) return <PublicLoad error={error} retry={retry}/>;
-  const showHero = !term && !category && data.page === 1;
+  const showHero = !term && !category && (data?.page ?? Math.max(1,Number(search.get("page"))||1)) === 1;
   function pageURL(page: number) {
-    const params = new URLSearchParams(query ?? undefined);
+    const params = new URLSearchParams(query);
     params.set("page", String(page));
     return `/?${params}#catalog`;
   }
   return <>
-    {showHero && <section className="hero">
-      <div className="hero-copy"><h1>Вещи для дома<br/> и жизни</h1>
-        <p>Посуда, декор и вещи для повседневных дел из Китая.</p>
-        <a className="btn" href="#catalog">Смотреть каталог <Icon name="arrow"/></a>
+    {showHero && <section className="hero" aria-labelledby="hero-title">
+      <div className="hero-image"><img src="/catalog/hero.webp" alt="Чайник, чашки и кувшин на столе" width="1600" height="900" fetchPriority="high"/></div>
+      <div className="hero-copy">
+        <h1 id="hero-title">Дом на каждый день</h1>
+        <p>Посуда, декор и находки для дома из Китая.</p>
+        <div className="hero-actions">
+          <a className="btn" href="#catalog">Смотреть каталог <Icon name="arrow"/></a>
+          <a className="btn secondary" href="/account/">Мои заказы</a>
+        </div>
       </div>
-      <div className="hero-image"><img src="/catalog/hero.webp" alt="Предметы из коллекции для дома" fetchPriority="high"/></div>
     </section>}
     <section id="catalog" className="catalog scroll-mt-20">
+      {data ? <>
       <div className={showHero ? "section-head" : "page-head section-head"}>
         <div><h2 className="section-title">Каталог</h2><span className="small" aria-label="Найдено товаров">{data.total}</span></div>
         <form action="/#catalog" role="search" className="search">
@@ -210,6 +214,15 @@ function Catalog() {
           <button aria-label="Найти товары"><Icon name="search"/></button>
         </form>
       </div>
+      <nav className="category-nav" aria-label="Категории товаров">
+        {[["","Все товары"],["Для дома","Для дома"],["Для кухни","Для кухни"]].map(([value,label])=>{
+          const filters=new URLSearchParams();
+          if(term)filters.set("q",term);
+          if(value)filters.set("category",value);
+          return <a key={value} className="category-link" aria-current={(category??"")===value?"page":undefined}
+            href={`/${filters.size?"?"+filters:""}#catalog`}>{label}</a>;
+        })}
+      </nav>
       {data.items.length ? <div className="product-grid">
         {data.items.map(item => <ProductCard key={item.id} item={item} onAdd={product => setToast(addToCart(product))}/>)}
       </div> : <Empty heading={term ? "Товары не найдены" : "Витрина пока пуста"}
@@ -220,6 +233,7 @@ function Catalog() {
         <span className="small">Страница {data.page} из {data.pages}</span>
         {data.page < data.pages && <a className="page-link" href={pageURL(data.page + 1)}>Далее</a>}
       </nav>}
+      </> : <PublicLoad error={error} retry={retry}/>}
     </section>
     <p className={toast ? "toast" : "sr-only"} role="status">{toast}</p>
   </>;
@@ -401,7 +415,7 @@ function Cart() {
   }
 
   return <>
-    <Back>Продолжить покупки</Back><div className="page-head"><h1 className="page-title">Корзина</h1></div>
+    <Back>Продолжить покупки</Back><div className="page-head"><h1 className="page-title">Корзина</h1><a className="text-btn" href="/account/">Мои заказы</a></div>
     {items === null ? <p className="loading" role="status">Загружаем корзину…</p> : items.length ? <div className="checkout-layout">
       <div className="stack"><div id="cart-list" className="list">
         {items.map(item => <div key={item.id} className="list-row cart-row">
@@ -438,10 +452,10 @@ function Cart() {
   </>;
 }
 
-export function PublicShop({segments}: {segments: string[]}) {
+export function PublicShop({segments,searchQuery=""}: {segments:string[];searchQuery?:string}) {
   const [section, id] = segments;
   if (section === "product" && /^\d+$/.test(id ?? "")) return <Product key={id} id={id}/>;
   if (section === "cart") return <Cart/>;
-  if (!section) return <Catalog/>;
+  if (!section) return <Catalog searchQuery={searchQuery}/>;
   return <Empty heading="Страница не найдена" description="Вернитесь в каталог, чтобы продолжить покупки." link="На витрину"/>;
 }

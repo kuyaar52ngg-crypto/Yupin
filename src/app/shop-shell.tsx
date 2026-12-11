@@ -1,6 +1,6 @@
 "use client";
 
-import {type FormEvent,type ReactNode,useEffect,useState} from "react";
+import {type ReactNode,useEffect,useState} from "react";
 import {api,ErrorBox,errorText} from "./ui";
 
 function Brand(){
@@ -22,10 +22,10 @@ export function Shell({children}:{children:ReactNode}){
   },[]);
   return <>
     <a className="skip" href="#main">Перейти к содержимому</a>
-    <header className="site-header"><div className="wrap header-inner"><Brand/><nav className="site-nav" aria-label="Основное меню"><a href="/#catalog">Каталог</a><a href="/buyer/">Кабинет байера</a></nav>
+    <header className="site-header"><div className="wrap header-inner"><Brand/><nav className="site-nav" aria-label="Основное меню"><a href="/#catalog">Каталог</a><a className="desktop-category" href="/?category=Для+дома#catalog">Для дома</a><a className="desktop-category" href="/?category=Для+кухни#catalog">Для кухни</a></nav>
     <a className="cart-link" href="/cart/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Zm3 1V7a4 4 0 0 1 8 0v2"/></svg>Корзина <span id="cart-count">{count}</span></a></div></header>
     <main id="main" className="wrap">{children}</main>
-    <footer className="wrap site-footer"><Brand/><nav aria-label="Ссылки в подвале"><a href="/#catalog">Каталог</a><a href="/buyer/">Кабинет байера</a></nav></footer>
+    <footer className="wrap site-footer"><Brand/><nav aria-label="Ссылки в подвале"><a href="/#catalog">Каталог</a></nav></footer>
   </>;
 }
 export function BuyerNav({active}:{active:string}){
@@ -36,31 +36,10 @@ export function BuyerNav({active}:{active:string}){
       {[["orders","Заказы"],["products","Товары"],["import","Импорт Excel"],["chat-import","Перенос из чата"]].map(([route,label])=><a href={`/buyer/${route}/`} key={route} aria-current={active===route?"page":undefined}>{label}</a>)}
       <button disabled={busy} type="button" onClick={async()=>{
         setBusy(true);setFault("");
-        try{await api("/api/logout",{});location.assign("/buyer/login/");}
+        try{await api("/api/logout",{});location.assign("/login/");}
         catch(error){setFault(errorText(error));setBusy(false);}
       }}>Выйти</button>
     </nav>
     <ErrorBox error={fault}/>
-  </>;
-}
-export function BuyerLogin(){
-  const [fault,setFault]=useState("");
-  const [busy,setBusy]=useState(false);
-  async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();
-    setBusy(true);setFault("");
-    try {
-      await api("/api/login",Object.fromEntries(new FormData(event.currentTarget)));
-      location.replace("/buyer/");
-    } catch(error){setFault(errorText(error));setBusy(false);}
-  }
-  return <>
-    <a className="back" href="/">← В магазин</a>
-    <div className="page-head"><h1 className="page-title">Кабинет байера</h1></div>
-    <form className="panel stack narrow" onSubmit={submit}><h2>Вход в кабинет</h2>
-      <label className="field">Логин<input name="username" autoComplete="username" required/></label>
-      <label className="field">Пароль<input name="password" type="password" autoComplete="current-password" required/></label>
-      <ErrorBox error={fault}/><div><button className="btn" disabled={busy}>Войти</button></div>
-    </form>
   </>;
 }

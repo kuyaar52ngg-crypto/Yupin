@@ -7,7 +7,7 @@
 Yupin работает на Next.js, TypeScript и Tailwind CSS. Нужны Node.js 24 и pnpm 11. Из корня проекта выполните `./start.sh`. Для другого порта используйте `PORT=8001 ./start.sh`.
 
 - Витрина — [localhost:8000](http://localhost:8000/).
-- Кабинет — [localhost:8000/buyer/](http://localhost:8000/buyer/). Локальный логин `buyer`, пароль хранится в `.local/buyer-password`.
+- Общий вход — [localhost:8000/login/](http://localhost:8000/login/). Для покупателей есть [регистрация](http://localhost:8000/register/). Локальный логин байера `buyer`, пароль хранится в `.local/buyer-password`.
 - Проверки — `pnpm check`, `pnpm test` и `pnpm build`. Собранную версию можно запустить командой `pnpm start --port 8000`.
 
 При первом запуске скрипт копирует каталог, изображения и заказы из старой `.local/shop.sqlite3` в `.local/yupin-next.sqlite3`, если новая база пуста. Исходная база остаётся доступна отдельно. Старые номера заказов и личные ссылки сохраняются. В новой установке скрипт добавляет 18 демонстрационных товаров. Для другой исходной SQLite выполните `pnpm migrate:django /путь/к/shop.sqlite3` до заполнения целевой базы.

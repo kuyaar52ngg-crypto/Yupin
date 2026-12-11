@@ -29,12 +29,19 @@ export async function orderList(query:URLSearchParams) {
   const rows=await db.all<Order>("SELECT * FROM orders ORDER BY id DESC LIMIT 12 OFFSET ?",(info.page-1)*12);
   return {...info,items:rows.map(row=>serialize(row,true)),new_count:Number(counts?.fresh??0)};
 }
+export async function customerOrders(customerId:number,query:URLSearchParams) {
+  const {db}=await store();
+  const count=await one<{total:number}>(db,"SELECT COUNT(*) AS total FROM customer_orders WHERE customer_id=?",customerId);
+  const info=pageInfo(query.get("page"),Number(count?.total??0),12);
+  const rows=await db.all<Order>("SELECT orders.* FROM customer_orders JOIN orders ON orders.id=customer_orders.order_id WHERE customer_id=? ORDER BY orders.id DESC LIMIT 12 OFFSET ?",customerId,(info.page-1)*12);
+  return {...info,items:rows.map(order=>serialize(order,false,true))};
+}
 async function insertOrder(tx:DB,lines:Line[],customer:ReturnType<typeof contact>, requestId:string,fingerprint:string) {
   const total=lines.reduce((sum,line)=>sum+line.price*line.quantity,0);
   return (await one<Order>(tx,"INSERT INTO orders(token,request_id,fingerprint,name,contact_type,contact,total,status,created_at,items) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING *",
     secret(),requestId,fingerprint,customer.name,customer.contact_type,customer.contact,total,"Новый",now(),JSON.stringify(lines)))!;
 }
-export async function checkout(data:Input,fingerprint:string) {
+export async function checkout(data:Input,fingerprint:string,customerId?:number) {
   const customer=contact(data), requestId=uuid(data.request_id);
   if (!Array.isArray(data.items)||!data.items.length||data.items.length>100) throw new Problem("В заказе может быть от 1 до 100 разных товаров.");
   const supplied=data.items.map(value=>{
@@ -59,7 +66,9 @@ export async function checkout(data:Input,fingerprint:string) {
     if (lines.some((line,index)=>line.price!==supplied[index].price)) {
       throw new Problem("Цена изменилась. Подтвердите новый итог.",409,{code:"price_changed",items:lines,total:lines.reduce((sum,line)=>sum+line.price*line.quantity,0)});
     }
-    return serialize(await insertOrder(tx,lines,customer,requestId,fingerprint),false,true);
+    const order=await insertOrder(tx,lines,customer,requestId,fingerprint);
+    if(customerId!==undefined) await tx.run("INSERT INTO customer_orders(order_id,customer_id) VALUES(?,?)",order.id,customerId);
+    return serialize(order,false,true);
   });
 }
 export async function orderDetail(value:number|string,staff:boolean) {

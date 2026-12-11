@@ -1,11 +1,12 @@
 import {headers} from "next/headers";
 import {notFound,redirect} from "next/navigation";
-import {buyer} from "@/lib/auth";
-import {BuyerLogin, BuyerNav, Shell} from "../shop-shell";
+import {session} from "@/lib/auth";
+import {BuyerNav, Shell} from "../shop-shell";
 import {BuyerOrders, OrderDetail} from "../shop-orders";
 import {PublicShop} from "../shop-public";
 import {StaffShop} from "../shop-staff";
 import {ChatImport} from "../shop-chat";
+import {CustomerAccount,SignIn} from "../shop-account";
 
 export const dynamic="force-dynamic";
 interface PageProps {
@@ -16,14 +17,21 @@ export default async function ShopPage({params,searchParams}:PageProps){
   const segments=(await params).page??[];
   const [section,view,key]=segments;
   const query=await searchParams;
-  if(section==="buyer"){
-    const request=new Request("http://localhost",{headers:await headers()});
-    const signedIn=await buyer(request,false);
-    if(view==="login"&&segments.length===2){
-      if(signedIn)redirect("/buyer/");
-      return <Shell><BuyerLogin/></Shell>;
+  if(section==="buyer"&&view==="login"&&segments.length===2) redirect("/login/");
+  if((section==="login"||section==="register"||section==="account")&&segments.length===1){
+    const viewer=await session(new Request("http://localhost",{headers:await headers()}));
+    if(viewer?.role==="buyer") redirect("/buyer/");
+    if(section==="account"){
+      if(!viewer) redirect("/login/");
+      return <Shell><CustomerAccount username={viewer.username} page={typeof query.page==="string"?query.page:"1"}/></Shell>;
     }
-    if(!signedIn)redirect("/buyer/login/");
+    if(viewer)redirect("/account/");
+    return <Shell><SignIn registration={section==="register"}/></Shell>;
+  }
+  if(section==="buyer"){
+    const viewer=await session(new Request("http://localhost",{headers:await headers()}));
+    if(!viewer)redirect("/login/");
+    if(viewer.role!=="buyer")redirect("/account/");
     if(segments.length>3)notFound();
     const active=view??"orders";
     let content;
@@ -34,6 +42,13 @@ export default async function ShopPage({params,searchParams}:PageProps){
     return <Shell><BuyerNav active={active}/>{content}</Shell>;
   }
   if(section==="track"&&view&&segments.length===2) return <Shell><OrderDetail value={view} staff={false}/></Shell>;
-  if(!section||(section==="cart"&&segments.length===1)||(section==="product"&&view&&segments.length===2)) return <Shell><PublicShop segments={segments}/></Shell>;
+  if(!section||(section==="cart"&&segments.length===1)||(section==="product"&&view&&segments.length===2)){
+    const filters=new URLSearchParams();
+    for(const key of ["q","category","page"]){
+      const value=query[key];
+      if(typeof value==="string")filters.set(key,value);
+    }
+    return <Shell><PublicShop segments={segments} searchQuery={filters.toString()}/></Shell>;
+  }
   notFound();
 }

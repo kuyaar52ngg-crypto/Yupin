@@ -12,7 +12,7 @@ export async function api<T>(path:string,data?:unknown):Promise<T> {
     body:post?(data instanceof FormData?data:JSON.stringify(data)):undefined});
   const payload=await response.json().catch(()=>({error:"Сервер не смог обработать запрос."}));
   if(!response.ok){
-    if(response.status===401&&location.pathname.startsWith("/buyer")&&!location.pathname.startsWith("/buyer/login")) location.assign("/buyer/login/");
+    if(response.status===401&&/^\/(buyer|account)(?:\/|$)/.test(location.pathname)) location.assign("/login/");
     throw new ApiError(payload.error||"Не удалось выполнить действие.",response.status,payload);
   }
   return payload as T;

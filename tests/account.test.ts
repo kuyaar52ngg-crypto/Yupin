@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {after,test} from "node:test";
+import {GET,POST} from "../src/app/api/[...path]/route";
+import {passwordHash} from "../src/lib/auth";
+import {saveProduct,upload} from "../src/lib/catalog";
+import {store} from "../src/lib/db";
+
+const databaseDir=mkdtempSync(join(tmpdir(),"yupin-account-tests-"));
+process.env.YUPIN_SQLITE=join(databaseDir,"test.sqlite3");
+process.env.BUYER_USERNAME="buyer";
+delete process.env.BUYER_PASSWORD;
+delete process.env.DATABASE_URL;
+delete process.env.VERCEL;
+after(()=>rmSync(databaseDir,{recursive:true,force:true}));
+
+const base="http://localhost:8000";
+const customerPassword="customer-pass-123";
+const buyerPassword="buyer-test-pass";
+
+class BrowserSession {
+  private cookies=new Map<string,string>();
+
+  cookieHeader() {
+    return [...this.cookies].map(([name,value])=>name+"="+value).join("; ");
+  }
+
+  async request(path:string,data?:Record<string,unknown>,options:{cookie?:string}={}) {
+    const url=new URL("/api/"+path,base);
+    const headers=new Headers({Cookie:options.cookie??this.cookieHeader()});
+    if(data!==undefined) {
+      headers.set("Origin",base);
+      headers.set("Content-Type","application/json");
+    }
+    const request=new Request(url,{headers,method:data===undefined?"GET":"POST",body:data===undefined?undefined:JSON.stringify(data)});
+    const context={params:Promise.resolve({path:url.pathname.slice(5).split("/")})};
+    const response=await (data===undefined?GET:POST)(request,context);
+    for (const item of response.headers.getSetCookie()) {
+      const [entry]=item.split(";");
+      const [name,value]=entry.split("=");
+      if (value) this.cookies.set(name,value);
+      else this.cookies.delete(name);
+    }
+    return response;
+  }
+}
+
+test("shared password entry preserves the existing buyer account and rejects customer staff access",async()=>{
+  const {transaction}=await store();
+  await transaction(tx=>tx.run("INSERT INTO settings(key,value) VALUES(?,?)","buyer_password",passwordHash(buyerPassword)));
+  const browser=new BrowserSession();
+  const guest=await browser.request("account/orders");
+  assert.equal(guest.status,401);
+
+  const created=await browser.request("register",{username:"Customer.1",password:customerPassword,role:"buyer"});
+  assert.equal(created.status,201);
+  assert.deepEqual(await created.json(),{authenticated:true,role:"customer"});
+  assert.ok(created.headers.getSetCookie().some(value=>value.startsWith("yupin_customer=")&&value.includes("HttpOnly")));
+  assert.equal((await browser.request("buyer/orders")).status,403);
+  assert.equal((await browser.request("account/orders")).status,200);
+
+  const duplicate=await new BrowserSession().request("register",{username:"customer.1",password:"different-pass"});
+  assert.equal(duplicate.status,409);
+  assert.equal((await new BrowserSession().request("register",{username:"BUYER",password:customerPassword})).status,400);
+  assert.equal((await new BrowserSession().request("login",{username:"customer.1",password:"wrong-password"})).status,401);
+
+  const oldSession=browser.cookieHeader();
+  const reentered=await browser.request("login",{username:"customer.1",password:customerPassword});
+  assert.equal(reentered.status,200);
+  assert.deepEqual(await reentered.json(),{authenticated:true,role:"customer"});
+  assert.notEqual(browser.cookieHeader(),oldSession);
+  assert.equal((await new BrowserSession().request("account/orders",undefined,{cookie:oldSession})).status,401);
+
+  const activeSession=browser.cookieHeader();
+  const roleChange=await browser.request("login",{username:"buyer",password:buyerPassword});
+  assert.deepEqual(await roleChange.json(),{authenticated:true,role:"buyer"});
+  assert.equal((await browser.request("buyer/orders")).status,200);
+  assert.equal((await browser.request("account/orders")).status,403);
+  assert.equal((await new BrowserSession().request("account/orders",undefined,{cookie:activeSession})).status,401);
+
+  const staffSession=browser.cookieHeader();
+  assert.equal((await browser.request("logout",{})).status,200);
+  assert.deepEqual(await (await browser.request("session")).json(),{authenticated:false,role:null});
+  assert.equal((await new BrowserSession().request("buyer/orders",undefined,{cookie:staffSession})).status,401);
+});
+
+test("order ownership comes from the signed-in session and never from an entered contact",async()=>{
+  const owner=new BrowserSession();
+  const another=new BrowserSession();
+  const guest=new BrowserSession();
+  const login={username:"owner",password:customerPassword};
+  assert.equal((await owner.request("register",login)).status,201);
+  assert.equal((await another.request("register",{username:"another",password:customerPassword})).status,201);
+
+  const photo=await upload(readFileSync("demo/photos/mug-front.jpg"),"buyer");
+  const product=await saveProduct({sku:"OWN-TEST",name:"Термокружка",description:"Тест",price:790,published:true,photo_ids:[photo.id]},"buyer");
+  const checkout={
+    name:"Анна",contact_type:"email",contact:"same@example.test",
+    items:[{id:product.id,quantity:2,price:790}],
+  };
+  const signedIn=await owner.request("orders",{...checkout,request_id:randomUUID(),customer_id:999});
+  assert.equal(signedIn.status,200);
+  const signedOrder=await signedIn.json();
+  assert.equal(signedOrder.total,1580);
+  const legacyPayload={...checkout,request_id:randomUUID(),customer_id:999};
+  const older=await guest.request("orders",legacyPayload);
+  assert.equal(older.status,200);
+  const guestOrder=await older.json();
+
+  const listed=await (await owner.request("account/orders")).json();
+  assert.deepEqual(listed.items.map((order:{id:number;contact?:string})=>[order.id,order.contact]),[[signedOrder.id,undefined]]);
+  assert.equal(listed.items[0].tracking_url,signedOrder.tracking_url);
+  assert.equal((await (await another.request("account/orders?customer_id=999")).json()).total,0);
+  assert.equal((await guest.request("account/orders")).status,401);
+  assert.equal((await owner.request("buyer/orders/"+signedOrder.id)).status,403);
+  assert.notEqual(signedOrder.id,guestOrder.id);
+  const legacyTracking=await new BrowserSession().request(guestOrder.tracking_url.slice(1,-1));
+  assert.equal(legacyTracking.status,200);
+  assert.equal((await legacyTracking.json()).id,guestOrder.id);
+
+  assert.equal((await guest.request("register",{username:"former.guest",password:customerPassword})).status,201);
+  assert.deepEqual(await (await guest.request("orders",legacyPayload)).json(),guestOrder);
+  assert.equal((await (await guest.request("account/orders")).json()).total,0);
+
+  const ownerSession=owner.cookieHeader();
+  assert.equal((await owner.request("logout",{})).status,200);
+  assert.equal((await owner.request("account/orders",undefined,{cookie:ownerSession})).status,401);
+  assert.equal((await owner.request("login",login)).status,200);
+  assert.equal((await (await owner.request("account/orders")).json()).items[0].id,signedOrder.id);
+});
+
+test("successful customer login cannot reset the buyer login throttle",async()=>{
+  const browser=new BrowserSession();
+  for(let attempt=0;attempt<8;attempt++){
+    const username=attempt%2===0?"Buyer":"buyer";
+    assert.equal((await browser.request("login",{username,password:"invalid-password"})).status,401);
+  }
+  assert.equal((await browser.request("login",{username:"customer.1",password:customerPassword})).status,200);
+  assert.equal((await browser.request("login",{username:" buyer ",password:buyerPassword})).status,429);
+});
