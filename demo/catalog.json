@@ -1,0 +1,182 @@
+[
+  {
+    "sku": "YP-046",
+    "name": "Кашпо для комнатных растений",
+    "price": 690,
+    "description": "Кашпо для зелёного уголка на подоконнике или рабочем столе.",
+    "category": "Для дома",
+    "photos": [
+      "static/catalog/plant-pot.webp"
+    ]
+  },
+  {
+    "sku": "YP-049",
+    "name": "Походная кружка",
+    "price": 590,
+    "description": "Лёгкая металлическая кружка с ручкой для прогулок и пикников.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/black-aluminium-cup.webp"
+    ]
+  },
+  {
+    "sku": "YP-053",
+    "name": "Разделочная доска",
+    "price": 840,
+    "description": "Доска для нарезки овощей и подачи закусок к столу.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/chopping-board.webp"
+    ]
+  },
+  {
+    "sku": "YP-047",
+    "name": "Настольная лампа",
+    "price": 2190,
+    "description": "Лампа для мягкого света у кресла или на прикроватной тумбе.",
+    "category": "Для дома",
+    "photos": [
+      "static/catalog/table-lamp.webp"
+    ]
+  },
+  {
+    "sku": "YP-048",
+    "name": "Бамбуковая лопатка",
+    "price": 290,
+    "description": "Гладкая лопатка из бамбука для перемешивания овощей и гарниров.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/bamboo-spatula.webp"
+    ]
+  },
+  {
+    "sku": "YP-059",
+    "name": "Стакан для воды",
+    "price": 390,
+    "description": "Прозрачный стакан для воды, холодного чая и домашних лимонадов.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/glass.webp"
+    ]
+  },
+  {
+    "sku": "YP-073",
+    "name": "Набор ёмкостей для специй",
+    "price": 1190,
+    "description": "Компактная подставка помогает держать любимые специи рядом с плитой.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/spice-rack.webp"
+    ]
+  },
+  {
+    "sku": "YP-045",
+    "name": "Декоративное растение",
+    "price": 780,
+    "description": "Настольная композиция для полки, прихожей или рабочего места.",
+    "category": "Для дома",
+    "photos": [
+      "static/catalog/house-showpiece-plant.webp"
+    ]
+  },
+  {
+    "sku": "YP-069",
+    "name": "Обеденная тарелка",
+    "price": 490,
+    "description": "Плоская тарелка для ежедневной сервировки и горячих блюд.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/plate.webp"
+    ]
+  },
+  {
+    "sku": "YP-065",
+    "name": "Ланч-бокс",
+    "price": 890,
+    "description": "Контейнер для обеда, который удобно взять с собой.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/lunch-box.webp"
+    ]
+  },
+  {
+    "sku": "YP-044",
+    "name": "Фоторамка «Семейное дерево»",
+    "price": 990,
+    "description": "Декоративная рамка для нескольких семейных снимков.",
+    "category": "Для дома",
+    "photos": [
+      "static/catalog/family-tree-photo-frame.webp"
+    ]
+  },
+  {
+    "sku": "YP-067",
+    "name": "Стойка для кружек",
+    "price": 1090,
+    "description": "Стойка освобождает место на полке и держит кружки под рукой.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/mug-tree-stand.webp"
+    ]
+  },
+  {
+    "sku": "YP-075",
+    "name": "Поднос для сервировки",
+    "price": 790,
+    "description": "Поднос для завтрака, чашек и подачи к чаю.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/tray.webp"
+    ]
+  },
+  {
+    "sku": "YP-054",
+    "name": "Пресс для цитрусовых",
+    "price": 340,
+    "description": "Ручной пресс для лимонного сока в заправку, выпечку или чай.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/citrus-squeezer-yellow.webp"
+    ]
+  },
+  {
+    "sku": "YP-043",
+    "name": "Подвесное кресло",
+    "price": 8490,
+    "description": "Кресло на отдельной опоре с мягкой подушкой для уголка отдыха.",
+    "category": "Для дома",
+    "photos": [
+      "static/catalog/decoration-swing.webp"
+    ]
+  },
+  {
+    "sku": "YP-076",
+    "name": "Деревянная скалка",
+    "price": 560,
+    "description": "Скалка с ручками для раскатки теста под пельмени или печенье.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/wooden-rolling-pin.webp"
+    ]
+  },
+  {
+    "sku": "YP-052",
+    "name": "Стальной вок",
+    "price": 1790,
+    "description": "Глубокая сковорода для овощей, лапши и быстрой обжарки.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/carbon-steel-wok.webp"
+    ]
+  },
+  {
+    "sku": "YP-062",
+    "name": "Форма для льда",
+    "price": 320,
+    "description": "Форма для порционных кубиков льда в напитки.",
+    "category": "Для кухни",
+    "photos": [
+      "static/catalog/ice-cube-tray.webp"
+    ]
+  }
+]
