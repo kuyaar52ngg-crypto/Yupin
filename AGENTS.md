@@ -3,6 +3,18 @@
 
 Интернет-магазин товаров из Китая с кабинетом байера для учебной защиты.
 
+## Запуск и проверки
+
+- Локальный запуск — `./start.sh`. Настройка и пятиминутный сценарий защиты описаны в `README.md`.
+- Серверные тесты — `.venv/bin/python manage.py test --noinput`.
+- Проверка миграций — `.venv/bin/python manage.py makemigrations --check --dry-run`.
+
+## Точки входа
+
+- Маршруты Django — `yupin/urls.py`. Настройки локальной SQLite и PostgreSQL — `yupin/settings.py`.
+- Витрина и кабинет используют `templates/shop.html`, `static/shop.js` и `static/shop.css`.
+- Основные операции сервера — `shop/catalog.py`, `shop/orders.py` и `shop/imports.py`. Интеграционные тесты — `shop/tests.py`.
+
 ## Как здесь работает Autopilot
 
 Сборка ведётся навыком `/autopilot`. Требования, спецификация и таски — в `.autopilot/`.
