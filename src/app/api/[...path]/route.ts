@@ -1,0 +1,81 @@
+import {buyer,checkoutCookie,ensureOrigin,login,logout} from "@/lib/auth";
+import {browse,saveProduct,upload} from "@/lib/catalog";
+import {parseChat} from "@/lib/chat";
+import {excelConfirm,excelPreview,excelTemplate} from "@/lib/excel";
+import {changeStatus,checkout,importOrder,orderDetail,orderList,postMessage} from "@/lib/orders";
+import {formFile,integer,json,MAX_PHOTO,Problem} from "@/lib/validate";
+
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+export const maxDuration=30;
+function output(value:unknown,status=200,cookie:string|null=null) {
+  const headers=new Headers({"Cache-Control":"private, no-store"});
+  if(cookie)headers.append("Set-Cookie",cookie);
+  return Response.json(value,{status,headers});
+}
+function id(value:string) {return integer(Number(value),"Номер");}
+function token(value:string) {
+  if(!/^[\w-]{43}$/.test(value)) throw new Problem("Заказ не найден.",404);
+  return value;
+}
+type Route=RouteContext<"/api/[...path]">;
+async function handle(request:Request, context:Route) {
+  const {path}=await context.params;
+  const route=path.join("/");
+  const query=new URL(request.url).searchParams;
+  const post=request.method==="POST";
+  try {
+    if(post) ensureOrigin(request);
+    if(route==="session"&&!post){
+      return output({authenticated:!!await buyer(request,false)},200,checkoutCookie(request).header);
+    }
+    if(route==="login"&&post) return output({authenticated:true},200,await login(request,await json(request)));
+    if(route==="logout"&&post) return output({authenticated:false},200,await logout(request));
+    if(path[0]==="products"&&!post&&path.length<=2) return output(await browse(query,false,path[1]===undefined?undefined:id(path[1])));
+    if(route==="orders"&&post) {
+      const cookie=checkoutCookie(request);
+      return output(await checkout(await json(request),cookie.fingerprint),200,cookie.header);
+    }
+    if(path[0]==="track"&&path.length>=2) {
+      const key=token(path[1]);
+      if(path.length===2&&!post) return output(await orderDetail(key,false));
+      if(path.length===3&&path[2]==="discussion"&&post) return output(await postMessage(key,"customer",await json(request)),201);
+    }
+    if(path[0]==="buyer") {
+      const owner=(await buyer(request))!;
+      if(path[1]==="products"&&path.length<=3) {
+        const key=path[2]===undefined?undefined:id(path[2]);
+        return output(post?await saveProduct(await json(request),owner,key):await browse(query,true,key));
+      }
+      if(route==="buyer/photos"&&post) {
+        const file=await formFile(request,MAX_PHOTO);
+        return output(await upload(Buffer.from(await file.arrayBuffer()),owner),201);
+      }
+      if(route==="buyer/orders"&&!post) return output(await orderList(query));
+      if(path[1]==="orders"&&path.length>=3) {
+        const key=id(path[2]);
+        if(path.length===3) return output(post?await changeStatus(key,(await json(request)).status):await orderDetail(key,true));
+        if(path.length===4&&path[3]==="discussion"&&post) return output(await postMessage(key,"buyer",await json(request)),201);
+      }
+      if(route==="buyer/import/template"&&!post) return excelTemplate();
+      if(route==="buyer/import/preview"&&post){
+        const file=await formFile(request,2*1024*1024);
+        return output(await excelPreview(Buffer.from(await file.arrayBuffer()),owner));
+      }
+      if(route==="buyer/import/confirm"&&post) return output(await excelConfirm((await json(request)).token,owner));
+      if(route==="buyer/chat-import/preview"&&post) {
+        const data=await json(request);
+        if(typeof data.raw!=="string" || !["telegram","whatsapp","text"].includes(String(data.format))) throw new Problem("Укажите формат переписки.");
+        return output(parseChat(data.raw,data.format as "telegram"|"whatsapp"|"text"));
+      }
+      if(route==="buyer/chat-import/confirm"&&post) return output(await importOrder(await json(request)),201);
+    }
+    throw new Problem("Страница не найдена.",404);
+  } catch(error) {
+    if(error instanceof Problem) return output({error:error.message,...error.details},error.status);
+    console.error("Yupin API failed", error instanceof Error ? error.name : "Unknown error");
+    return output({error:"Не удалось выполнить действие. Попробуйте ещё раз."},500);
+  }
+}
+export const GET=handle;
+export const POST=handle;

@@ -6,7 +6,7 @@
     "description": "Кашпо для зелёного уголка на подоконнике или рабочем столе.",
     "category": "Для дома",
     "photos": [
-      "static/catalog/plant-pot.webp"
+      "public/catalog/plant-pot.webp"
     ]
   },
   {
@@ -16,7 +16,7 @@
     "description": "Лёгкая металлическая кружка с ручкой для прогулок и пикников.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/black-aluminium-cup.webp"
+      "public/catalog/black-aluminium-cup.webp"
     ]
   },
   {
@@ -26,7 +26,7 @@
     "description": "Доска для нарезки овощей и подачи закусок к столу.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/chopping-board.webp"
+      "public/catalog/chopping-board.webp"
     ]
   },
   {
@@ -36,7 +36,7 @@
     "description": "Лампа для мягкого света у кресла или на прикроватной тумбе.",
     "category": "Для дома",
     "photos": [
-      "static/catalog/table-lamp.webp"
+      "public/catalog/table-lamp.webp"
     ]
   },
   {
@@ -46,7 +46,7 @@
     "description": "Гладкая лопатка из бамбука для перемешивания овощей и гарниров.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/bamboo-spatula.webp"
+      "public/catalog/bamboo-spatula.webp"
     ]
   },
   {
@@ -56,7 +56,7 @@
     "description": "Прозрачный стакан для воды, холодного чая и домашних лимонадов.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/glass.webp"
+      "public/catalog/glass.webp"
     ]
   },
   {
@@ -66,7 +66,7 @@
     "description": "Компактная подставка помогает держать любимые специи рядом с плитой.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/spice-rack.webp"
+      "public/catalog/spice-rack.webp"
     ]
   },
   {
@@ -76,7 +76,7 @@
     "description": "Настольная композиция для полки, прихожей или рабочего места.",
     "category": "Для дома",
     "photos": [
-      "static/catalog/house-showpiece-plant.webp"
+      "public/catalog/house-showpiece-plant.webp"
     ]
   },
   {
@@ -86,7 +86,7 @@
     "description": "Плоская тарелка для ежедневной сервировки и горячих блюд.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/plate.webp"
+      "public/catalog/plate.webp"
     ]
   },
   {
@@ -96,7 +96,7 @@
     "description": "Контейнер для обеда, который удобно взять с собой.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/lunch-box.webp"
+      "public/catalog/lunch-box.webp"
     ]
   },
   {
@@ -106,7 +106,7 @@
     "description": "Декоративная рамка для нескольких семейных снимков.",
     "category": "Для дома",
     "photos": [
-      "static/catalog/family-tree-photo-frame.webp"
+      "public/catalog/family-tree-photo-frame.webp"
     ]
   },
   {
@@ -116,7 +116,7 @@
     "description": "Стойка освобождает место на полке и держит кружки под рукой.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/mug-tree-stand.webp"
+      "public/catalog/mug-tree-stand.webp"
     ]
   },
   {
@@ -126,7 +126,7 @@
     "description": "Поднос для завтрака, чашек и подачи к чаю.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/tray.webp"
+      "public/catalog/tray.webp"
     ]
   },
   {
@@ -136,7 +136,7 @@
     "description": "Ручной пресс для лимонного сока в заправку, выпечку или чай.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/citrus-squeezer-yellow.webp"
+      "public/catalog/citrus-squeezer-yellow.webp"
     ]
   },
   {
@@ -146,7 +146,7 @@
     "description": "Кресло на отдельной опоре с мягкой подушкой для уголка отдыха.",
     "category": "Для дома",
     "photos": [
-      "static/catalog/decoration-swing.webp"
+      "public/catalog/decoration-swing.webp"
     ]
   },
   {
@@ -156,7 +156,7 @@
     "description": "Скалка с ручками для раскатки теста под пельмени или печенье.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/wooden-rolling-pin.webp"
+      "public/catalog/wooden-rolling-pin.webp"
     ]
   },
   {
@@ -166,7 +166,7 @@
     "description": "Глубокая сковорода для овощей, лапши и быстрой обжарки.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/carbon-steel-wok.webp"
+      "public/catalog/carbon-steel-wok.webp"
     ]
   },
   {
@@ -176,7 +176,7 @@
     "description": "Форма для порционных кубиков льда в напитки.",
     "category": "Для кухни",
     "photos": [
-      "static/catalog/ice-cube-tray.webp"
+      "public/catalog/ice-cube-tray.webp"
     ]
   }
 ]

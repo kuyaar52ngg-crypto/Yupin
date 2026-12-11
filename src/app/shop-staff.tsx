@@ -1,0 +1,218 @@
+"use client";
+
+import {useState,type FormEvent,type ReactNode} from "react";
+import {api,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
+
+const productsPath="/buyer/products/";
+const productsAPI="/api/buyer/products";
+type ProductPhoto={id:string;url:string;thumbnail:string};
+type Product={id:number;sku:string;name:string;description:string;price:number;published:boolean;thumbnail:string;photos:ProductPhoto[]};
+type ProductPage={items:Product[];page:number;pages:number;total:number};
+type ImportRow={row:number;sku:string;name:string;price:number|string;action:"create"|"update"|"error";error:string};
+type ImportPreview={token:string;rows:ImportRow[]};
+type ImportResult={created:number;updated:number;errors:number};
+type UploadRow={key:string;label:string;state:"loading"|"ready"|"error";photo?:ProductPhoto;file?:File;error?:string};
+
+function ProductImage({url,name}:{url:string;name:string}){
+  return url?<img src={url} alt={name} decoding="async" loading="lazy"/>:<span className="photo-none">Без фото</span>;
+}
+
+function Load<T>({path,children}:{path:string;children:(data:T)=>ReactNode}){
+  const {data,error}=useLoad<T>(path);
+  if(error) return <ErrorBox error={error}/>;
+  if(data===null) return <p className="loading" role="status">Загружаем…</p>;
+  return children(data);
+}
+
+function ProductList(){
+  const [query]=useState(()=>typeof window==="undefined"?"":window.location.search);
+  const params=new URLSearchParams(query);
+  const search=params.get("q")??"";
+  return <Load<ProductPage> path={productsAPI+"/"+query}>{data=><>
+    <div className="page-head">
+      <div className="heading-count"><h1 className="page-title">Товары</h1><span className="small">{data.total}</span></div>
+      <a className="btn" href={productsPath+"new/"}>Добавить товар</a>
+    </div>
+    <div className="panel stack">
+      <form action={productsPath} role="search" className="search">
+        <input name="q" type="search" aria-label="Поиск по товарам" placeholder="Поиск по товарам" defaultValue={search}/>
+        <button aria-label="Найти товары"><svg viewBox="0 0 24 24" className="ico" aria-hidden><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+      </form>
+      {data.items.length?
+        <div className="list">{data.items.map(item=>{
+          const url=productsPath+item.id+"/";
+          return <div className="list-row flex-wrap sm:flex-nowrap" key={item.id}>
+            <a className="thumb-frame" href={url} aria-label={item.name}><ProductImage url={item.thumbnail} name=""/></a>
+            <div className="grow min-w-0 break-words"><a className="list-title" href={url}>{item.name}</a><p className="sku">{item.sku} · {money(item.price)}</p></div>
+            <span className={"status"+(item.published?"":" muted")}>{item.published?"На витрине":"Скрыт"}</span>
+            <a className="text-btn" href={url}>Изменить</a>
+          </div>;
+        })}</div>:<div className="empty"><h2>Товаров не найдено</h2><p>Добавьте товар или измените поисковый запрос.</p></div>}
+      <Pager data={data} target={productsPath+query}/>
+    </div>
+  </>}</Load>;
+}
+
+function ProductEditor({product}:{product?:Product}){
+  const [photos,setPhotos]=useState<UploadRow[]>(()=>product?.photos.map((photo,i)=>({key:photo.id,photo,label:"Фото "+(i+1),state:"ready"}))??[]);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const [limitError,setLimitError]=useState("");
+  const first=photos.find(row=>row.state==="ready")?.key;
+
+  async function upload(row:UploadRow){
+    if(!row.file)return;
+    const body=new FormData();
+    body.append("file",row.file);
+    setPhotos(current=>current.map(item=>item.key===row.key?{...item,state:"loading",error:undefined}:item));
+    try{
+      const photo=await api<ProductPhoto>("/api/buyer/photos/",body);
+      setPhotos(current=>current.map(item=>item.key===row.key?{...item,photo,state:"ready"}:item));
+    }catch(err){
+      setPhotos(current=>current.map(item=>item.key===row.key?{...item,error:errorText(err),state:"error"}:item));
+    }
+  }
+
+  function pick(files:FileList|null){
+    if(!files?.length)return;
+    const available=12-photos.length;
+    const chosen=Array.from(files).slice(0,available).map<UploadRow>(file=>({key:crypto.randomUUID(),label:file.name,file,state:"loading"}));
+    setLimitError(chosen.length===files.length?"":"Можно добавить до 12 фотографий.");
+    setPhotos(current=>[...current,...chosen]);
+    for(const row of chosen) void upload(row);
+  }
+
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(saving)return;
+    if(photos.some(row=>row.state!=="ready")){
+      setError("Проверьте фотографии: повторите загрузку или уберите файлы с ошибкой.");
+      return;
+    }
+    const values=new FormData(event.currentTarget);
+    const published=values.get("published")==="on";
+    if(published&&!photos.length){setError("Для публикации добавьте фотографию.");return;}
+    setSaving(true);setError("");
+    try{
+      await api(product?productsAPI+"/"+product.id+"/":productsAPI+"/",{
+        name:values.get("name"),sku:values.get("sku"),description:values.get("description"),price:Number(values.get("price")),
+        published,photo_ids:photos.map(row=>row.photo?.id),
+      });
+      window.location.assign(productsPath);
+    }catch(err){setError(errorText(err));}
+    finally{setSaving(false);}
+  }
+
+  return <>
+    <a className="back" href={productsPath}>← К товарам</a>
+    <div className="page-head"><h1 className="page-title">{product?"Изменить товар":"Новый товар"}</h1></div>
+    <form id="product-form" className="checkout-layout" onSubmit={submit}>
+      <div className="panel stack">
+        <h2>Карточка товара</h2>
+        <label className="field">Название<input name="name" required maxLength={160} defaultValue={product?.name}/></label>
+        <div className="form-grid">
+          <label className="field">Артикул<input name="sku" required maxLength={64} defaultValue={product?.sku}/></label>
+          <label className="field">Цена, ₽<input name="price" type="number" step={1} min={1} max={99_999_999} required defaultValue={product?.price}/></label>
+        </div>
+        <label className="field">Описание<textarea name="description" rows={5} maxLength={5000} required defaultValue={product?.description}/></label>
+        <label className="inline-check"><input name="published" type="checkbox" defaultChecked={product?.published}/> Опубликовать на витрине</label>
+        <ErrorBox error={error}/>
+        <div className="actions">
+          <button type="submit" className="btn" disabled={saving||photos.some(row=>row.state==="loading")}>{saving?"Сохраняем…":"Сохранить товар"}</button>
+          <a className="btn secondary" href={productsPath}>Отмена</a>
+        </div>
+      </div>
+      <section className="panel stack min-w-0">
+        <h2>Фотографии</h2>
+        <label className="field">Добавить фото<input id="file-picker" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event=>{pick(event.currentTarget.files);event.currentTarget.value="";}}/></label>
+        <p className="label-note">До 12 фото, JPG, PNG или WebP, до 3 МБ каждое. Обложка будет видна в каталоге.</p>
+        <ErrorBox error={limitError}/>
+        <div id="upload-list" className="upload-list" aria-live="polite">
+          {photos.map(row=><div className="upload-row" key={row.key}>
+            <div className="thumb-frame">{row.photo&&<ProductImage url={row.photo.thumbnail} name=""/>}</div>
+            <div><strong className="small">{row.label}</strong><p className={"small"+(row.state==="error"?" error-text":"")}>
+              {row.state==="loading"?"Загружается…":row.state==="error"?row.error:row.key===first?"Обложка":"Загружено"}
+            </p></div>
+            {row.state==="ready"&&row.key!==first&&<button type="button" className="text-btn" onClick={()=>setPhotos(current=>[row,...current.filter(item=>item.key!==row.key)])}>На обложку</button>}
+            {row.state==="error"&&<button type="button" className="text-btn" onClick={()=>void upload(row)}>Повторить</button>}
+            <button type="button" className="text-btn" onClick={()=>setPhotos(current=>current.filter(item=>item.key!==row.key))}>Убрать</button>
+          </div>)}
+        </div>
+      </section>
+    </form>
+  </>;
+}
+
+const actionLabels={create:"Создать",update:"Обновить",error:"Ошибка"};
+
+function ExcelImport(){
+  const [file,setFile]=useState<File>();
+  const [preview,setPreview]=useState<ImportPreview>();
+  const [result,setResult]=useState<ImportResult>();
+  const [error,setError]=useState("");
+  const [pending,setPending]=useState(false);
+  const valid=preview?.rows.filter(row=>row.action!=="error").length??0;
+
+  async function readFile(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!file||pending)return;
+    setPending(true);setError("");setPreview(undefined);setResult(undefined);
+    try{
+      const body=new FormData();body.append("file",file);
+      setPreview(await api<ImportPreview>("/api/buyer/import/preview/",body));
+    }catch(err){setError(errorText(err));}
+    finally{setPending(false);}
+  }
+
+  async function confirm(){
+    if(!preview||!valid||pending)return;
+    setPending(true);setError("");
+    try{setResult(await api<ImportResult>("/api/buyer/import/confirm/",{token:preview.token}));}
+    catch(err){setError(errorText(err));}
+    finally{setPending(false);}
+  }
+
+  return <>
+    <div className="page-head"><h1 className="page-title">Импорт из Excel</h1><a className="btn secondary" href="/api/buyer/import/template/" download>Скачать шаблон XLSX</a></div>
+    <form className="panel stack" onSubmit={readFile}>
+      <h2>Подготовить товары</h2>
+      <p>Новые артикулы будут сохранены как скрытые. При обновлении существующего товара его видимость сохранится.</p>
+      <label className="field narrow">Файл Excel<input type="file" name="file" accept=".xlsx" required disabled={pending} onChange={event=>{
+        setFile(event.currentTarget.files?.[0]);setPreview(undefined);setResult(undefined);setError("");
+      }}/></label>
+      <div><button className="btn" type="submit" disabled={pending||!file}>Предпросмотр</button></div>
+    </form>
+    <div className="mt-4">
+      <ErrorBox error={error}/>
+      {pending&&<p className="small" role="status">Обрабатываем файл…</p>}
+    </div>
+    <section className="stack" aria-live="polite">
+      {result?<div className="panel stack">
+        <h2>Импорт завершён</h2>
+        <p>Создано товаров: {result.created}. Обновлено: {result.updated}. Строк с ошибками: {result.errors}.</p>
+        <a className="text-btn" href={productsPath}>К списку товаров</a>
+      </div>:preview&&<>
+        <div className="page-head"><h2 className="section-title">Предпросмотр</h2></div>
+        <div className="panel stack">
+          <div className="table-scroll"><table>
+            <thead><tr><th>Строка</th><th>Артикул</th><th>Товар</th><th>Цена</th><th>Действие</th><th>Причина ошибки</th></tr></thead>
+            <tbody>{preview.rows.map(row=><tr key={row.row}>
+              <td>{row.row}</td><td>{row.sku}</td><td>{row.name}</td><td>{row.price}</td>
+              <td><span className={"status"+(row.action==="error"?" error-badge":"")}>{actionLabels[row.action]}</span></td>
+              <td>{row.error}</td>
+            </tr>)}</tbody>
+          </table></div>
+          <div className="actions"><button type="button" className="btn" id="confirm-import" disabled={!valid||pending} onClick={()=>void confirm()}>Импортировать строки ({valid})</button></div>
+        </div>
+      </>}
+    </section>
+  </>;
+}
+
+export function StaffShop({segments}:{segments:string[]}){
+  if(segments[1]==="import") return <ExcelImport/>;
+  const id=segments[2];
+  if(!id) return <ProductList/>;
+  if(id==="new") return <ProductEditor/>;
+  return <Load<Product> key={id} path={productsAPI+"/"+id+"/"}>{product=><ProductEditor product={product}/>}</Load>;
+}

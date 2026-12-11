@@ -9,3 +9,8 @@ __pycache__/
 *.sqlite3*
 staticfiles/
 .local/
+
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/

@@ -1,0 +1,40 @@
+{
+  "name": "yupin",
+  "version": "1.0.0",
+  "packageManager": "pnpm@11.25.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "check": "next typegen && tsc --noEmit",
+    "seed": "tsx scripts/seed.ts",
+    "migrate:django": "tsx scripts/migrate-django.ts",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "ipaddr.js": "^2.2.0",
+    "next": "16.5.1",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "read-excel-file": "^9.3.25",
+    "sharp": "^0.34.0",
+    "yauzl": "^3.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/yauzl": "^2.10.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

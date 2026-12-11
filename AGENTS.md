@@ -6,14 +6,13 @@
 ## Запуск и проверки
 
 - Локальный запуск — `./start.sh`. Настройка и пятиминутный сценарий защиты описаны в `README.md`.
-- Серверные тесты — `.venv/bin/python manage.py test --noinput`.
-- Проверка миграций — `.venv/bin/python manage.py makemigrations --check --dry-run`.
+- Проверки — `pnpm check`, `pnpm test`, `pnpm build`. Перенос локальной SQLite описан в README.
 
 ## Точки входа
 
-- Маршруты Django — `yupin/urls.py`. Настройки локальной SQLite и PostgreSQL — `yupin/settings.py`.
-- Витрина и кабинет используют `templates/shop.html`, `static/shop.js` и `static/shop.css`.
-- Основные операции сервера — `shop/catalog.py`, `shop/orders.py` и `shop/imports.py`. Интеграционные тесты — `shop/tests.py`.
+- Маршруты Next.js — `src/app`. Каталог, заказы, обсуждение и импорт — `src/lib`.
+- Локальная SQLite и PostgreSQL используют схему в `src/lib/db.ts`.
+- Перенос заказов из переписки и доступ к обсуждению описаны в `docs/adr/0001-nextjs-and-chat-import.md`.
 
 ## Как здесь работает Autopilot
 
