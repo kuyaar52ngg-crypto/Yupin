@@ -1,0 +1,33 @@
+.yupin-carousel{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);min-height:440px;height:min(535px,calc(100vh - 220px));margin:18px 0 clamp(42px,5vw,76px);background:#f2eee6;overflow:hidden}
+.yupin-carousel__content{display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:clamp(28px,4vw,64px)}
+.yupin-carousel__copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:1;gap:18px}
+.yupin-carousel__copy h1{max-width:11ch;font-size:clamp(42px,4.8vw,76px);font-weight:850;line-height:.98;letter-spacing:-.055em;text-wrap:balance}
+.yupin-carousel__description{max-width:31ch;font-size:clamp(15px,1.2vw,18px);line-height:1.45;color:#595852}
+.yupin-carousel__cta{margin-top:5px}
+.yupin-carousel__cta span{font-size:18px;line-height:1}
+.yupin-carousel__controls,.yupin-carousel__arrows,.yupin-carousel__pages{display:flex;align-items:center}
+.yupin-carousel__controls{justify-content:space-between;gap:12px;margin-top:20px}
+.yupin-carousel__pages{gap:2px}
+.yupin-carousel__page{display:grid;place-items:center;width:34px;height:44px;padding:0}
+.yupin-carousel__page span{display:block;width:20px;height:2px;background:#817a6e}
+.yupin-carousel__page[aria-current=true] span{background:#171714}
+.yupin-carousel__arrows{gap:8px}
+.yupin-carousel__arrow{width:44px;height:44px;border:1px solid #aaa69d;border-radius:50%;font-size:19px;line-height:1}
+.yupin-carousel__arrow:hover{background:#171714;border-color:#171714;color:white}
+.yupin-carousel__media{position:relative;min-width:0;min-height:0;background:#e9e3d8;overflow:hidden;touch-action:pan-y pinch-zoom}
+.yupin-carousel__media img{width:100%;height:100%;object-fit:contain;animation:yupin-slide-in .24s ease-out}
+.yupin-carousel__media--scene img{object-fit:cover;object-position:60% 55%}
+.yupin-carousel__media--kitchen{background:#e6e3d9}
+.yupin-carousel__media--interior{background:#e3e6dd}
+@keyframes yupin-slide-in{from{opacity:.55}to{opacity:1}}
+@media(max-width:700px){
+ .yupin-carousel{grid-template-columns:1fr;grid-template-rows:185px auto;height:auto;min-height:0;margin:12px 0 42px}
+ .yupin-carousel__media{grid-row:1}
+ .yupin-carousel__content{grid-row:2;padding:23px 22px 18px}
+ .yupin-carousel__copy{gap:10px}
+ .yupin-carousel__copy h1{font-size:clamp(34px,9vw,47px);max-width:14ch;line-height:1}
+ .yupin-carousel__description{font-size:15px}
+ .yupin-carousel__cta{min-height:42px;margin-top:3px}
+ .yupin-carousel__controls{margin-top:13px}
+}
+@media(prefers-reduced-motion:reduce){.yupin-carousel *{scroll-behavior:auto;transition:none;animation:none}}

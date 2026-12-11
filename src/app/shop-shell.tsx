@@ -2,6 +2,7 @@
 
 import {type ReactNode,useEffect,useState} from "react";
 import {api,ErrorBox,errorText} from "./ui";
+import "./header-profile.css";
 
 function Brand(){
   return <a className="brand" href="/" aria-label="Yupin — на главную"><i className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></i>Yupin</a>;
@@ -23,7 +24,7 @@ export function Shell({children}:{children:ReactNode}){
   return <>
     <a className="skip" href="#main">Перейти к содержимому</a>
     <header className="site-header"><div className="wrap header-inner"><Brand/><nav className="site-nav" aria-label="Основное меню"><a href="/#catalog">Каталог</a><a className="desktop-category" href="/?category=Для+дома#catalog">Для дома</a><a className="desktop-category" href="/?category=Для+кухни#catalog">Для кухни</a></nav>
-    <a className="cart-link" href="/cart/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Zm3 1V7a4 4 0 0 1 8 0v2"/></svg>Корзина <span id="cart-count">{count}</span></a></div></header>
+    <div className="header-actions"><a className="profile-link" href="/account/" aria-label="Личный кабинет"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a><a className="cart-link" href="/cart/" aria-label={`Корзина, товаров: ${count}`}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Zm3 1V7a4 4 0 0 1 8 0v2"/></svg><span className="cart-label">Корзина</span> <span id="cart-count">{count}</span></a></div></div></header>
     <main id="main" className="wrap">{children}</main>
     <footer className="wrap site-footer"><Brand/><nav aria-label="Ссылки в подвале"><a href="/#catalog">Каталог</a></nav></footer>
   </>;

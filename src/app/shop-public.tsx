@@ -2,6 +2,8 @@
 
 import {useEffect, useRef, useState, type FormEvent, type ReactNode} from "react";
 import type {Photo} from "@/lib/catalog";
+import {HeroCarousel} from "./hero-carousel";
+import "./category-cards.css";
 
 interface Item {
   id: number;
@@ -171,10 +173,11 @@ function Catalog({searchQuery}: {searchQuery: string}) {
   const [toast, setToast] = useState("");
   const term = search.get("q") ?? "";
   const category = search.get("category");
+  const showLanding = !term && !category && !search.has("page");
   const query = new URLSearchParams({page: search.get("page") ?? "1"});
   if (term) query.set("q", term);
   if (category) query.set("category", category);
-  const {data, error, retry} = usePublicLoad<CatalogPage>(`/api/products?${query}`);
+  const {data, error, retry} = usePublicLoad<CatalogPage>(showLanding ? null : `/api/products?${query}`);
 
   usePageTitle("Магазин вещей для дома");
   useEffect(() => {
@@ -186,27 +189,36 @@ function Catalog({searchQuery}: {searchQuery: string}) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const showHero = !term && !category && (data?.page ?? Math.max(1,Number(search.get("page"))||1)) === 1;
   function pageURL(page: number) {
     const params = new URLSearchParams(query);
     params.set("page", String(page));
     return `/?${params}#catalog`;
   }
   return <>
-    {showHero && <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-image"><img src="/catalog/hero.webp" alt="Чайник, чашки и кувшин на столе" width="1600" height="900" fetchPriority="high"/></div>
-      <div className="hero-copy">
-        <h1 id="hero-title">Дом на каждый день</h1>
-        <p>Посуда, декор и находки для дома из Китая.</p>
-        <div className="hero-actions">
-          <a className="btn" href="#catalog">Смотреть каталог <Icon name="arrow"/></a>
-          <a className="btn secondary" href="/account/">Мои заказы</a>
-        </div>
-      </div>
-    </section>}
+    {showLanding && <HeroCarousel/>}
     <section id="catalog" className="catalog scroll-mt-20">
-      {data ? <>
-      <div className={showHero ? "section-head" : "page-head section-head"}>
+      {showLanding ? <>
+        <div className="section-head category-cards-heading">
+          <div><h2 className="section-title">Каталог</h2></div>
+          <form action="/#catalog" role="search" className="search">
+            <input type="search" name="q" placeholder="Поиск по товарам" aria-label="Поиск по товарам"/>
+            <button aria-label="Найти товары"><Icon name="search"/></button>
+          </form>
+        </div>
+        <div className="category-cards">
+          {[
+            {name: "Для дома", image: "/catalog/table-lamp.webp"},
+            {name: "Для кухни", image: "/catalog/wooden-rolling-pin.webp"},
+          ].map(item => <a key={item.name} className="category-card" href={`/?${new URLSearchParams({category: item.name})}#catalog`}>
+            <img src={item.image} alt="" loading="lazy"/>
+            <span className="category-card-copy">
+              <strong>{item.name}</strong><span className="category-card-action">Смотреть <Icon name="arrow"/></span>
+            </span>
+          </a>)}
+        </div>
+        <div className="category-all"><a className="btn secondary" href="/?page=1#catalog">Все товары <Icon name="arrow"/></a></div>
+      </> : data ? <>
+      <div className="page-head section-head">
         <div><h2 className="section-title">Каталог</h2><span className="small" aria-label="Найдено товаров">{data.total}</span></div>
         <form action="/#catalog" role="search" className="search">
           <input type="search" name="q" defaultValue={term} placeholder="Поиск по товарам" aria-label="Поиск по товарам"/>
@@ -219,6 +231,7 @@ function Catalog({searchQuery}: {searchQuery: string}) {
           const filters=new URLSearchParams();
           if(term)filters.set("q",term);
           if(value)filters.set("category",value);
+          else filters.set("page","1");
           return <a key={value} className="category-link" aria-current={(category??"")===value?"page":undefined}
             href={`/${filters.size?"?"+filters:""}#catalog`}>{label}</a>;
         })}
