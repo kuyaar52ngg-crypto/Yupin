@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
 from openpyxl import Workbook
+from openpyxl.chart import BarChart, Reference
 from .models import Order, Product
 
 def picture():
@@ -122,3 +123,45 @@ class ShopFlowTests(TestCase):
         self.assertTrue(existing.published)
         self.assertEqual(existing.price,820)
         self.assertEqual(existing.photos.count(),1)
+
+    def test_import_preview_rejects_workbook_with_only_chart_sheet(self):
+        workbook = Workbook()
+        data = workbook.active
+        data.append([1])
+        chart = BarChart()
+        chart.add_data(Reference(data, min_col=1, min_row=1, max_row=1))
+        workbook.create_chartsheet("График").add_chart(chart)
+        workbook.remove(data)
+        out = BytesIO()
+        workbook.save(out)
+
+        response = self.staff.post("/api/buyer/import/preview/", {
+            "file": SimpleUploadedFile("chart.xlsx", out.getvalue()),
+        })
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("шаблон XLSX", response.json()["error"])
+
+    def test_import_preview_uses_product_worksheet_when_chart_is_active(self):
+        workbook = Workbook()
+        workbook.active.append(["Примечания"])
+        products = workbook.create_sheet("Товары")
+        products.append(["Артикул", "Название", "Цена", "Описание", "Ссылки на фото"])
+        products.append(["CUP-CHART", "Кружка", 790, "Кружка для дороги"])
+        chart = BarChart()
+        chart.add_data(Reference(products, min_col=3, min_row=2, max_row=2))
+        chart_sheet = workbook.create_chartsheet("График")
+        chart_sheet.add_chart(chart)
+        workbook.active = chart_sheet
+        out = BytesIO()
+        workbook.save(out)
+
+        response = self.staff.post("/api/buyer/import/preview/", {
+            "file": SimpleUploadedFile("chart-and-products.xlsx", out.getvalue()),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["rows"], [{
+            "row": 2, "sku": "CUP-CHART", "name": "Кружка",
+            "price": 790, "action": "create", "error": "",
+        }])

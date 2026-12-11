@@ -99,9 +99,18 @@ def read_rows(file):
                 raise Problem("Книга Excel слишком большая.")
         workbook = load_workbook(BytesIO(raw), read_only=True, data_only=True, keep_links=False)
         try:
-            sheet = workbook.active
-            stream = sheet.iter_rows(values_only=True, max_col=5, max_row=202)
-            if tuple(str(v or "").strip() for v in next(stream,())) != HEADERS:
+            worksheets = workbook.worksheets
+            if not worksheets:
+                raise Problem("В книге Excel нет листа с таблицей. Используйте шаблон XLSX.")
+            active_sheet = workbook.active
+            candidates = [active_sheet] if active_sheet in worksheets else worksheets
+            for sheet in candidates:
+                stream = sheet.iter_rows(values_only=True, max_col=5, max_row=202)
+                headers = tuple(str(value or "").strip() for value in next(stream, ()))
+                if headers == HEADERS:
+                    break
+                stream.close()
+            else:
                 raise Problem("Заголовки столбцов должны совпадать с шаблоном.")
             rows = [(i, values) for i, values in enumerate(stream,2) if any(v is not None for v in values)]
             if (sheet.max_row or 0) > 201 or any(i>201 for i,_ in rows):
