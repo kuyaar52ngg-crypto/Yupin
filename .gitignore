@@ -14,3 +14,7 @@ staticfiles/
 next-env.d.ts
 *.tsbuildinfo
 .vercel/
+
+# Локальная панель Autopilot
+/.autopilot/dashboard.html
+/.autopilot/index.html
