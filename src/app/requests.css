@@ -1,0 +1,115 @@
+.request-page {
+  max-width: 60rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.request-form {
+  max-width: 43rem;
+}
+
+.request-form fieldset {
+  min-inline-size: 0;
+}
+
+.request-form legend {
+  padding-inline: .4rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.request-form input {
+  min-width: 0;
+}
+
+.request-options, .request-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.request-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.request-import {
+  border-radius: .75rem;
+  padding: .875rem;
+  background: #f4f4f4;
+}
+
+.request-import summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.request-import > div {
+  margin-top: .875rem;
+}
+
+.request-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 1rem;
+}
+
+.request-preview img {
+  width: 7.5rem;
+  height: 7.5rem;
+  object-fit: contain;
+  border-radius: .5rem;
+  background: white;
+}
+
+.request-total {
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.request-list {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.request-list .list-row {
+  flex-wrap: wrap;
+}
+
+.request-properties {
+  display: grid;
+  gap: .75rem;
+}
+
+.request-properties dt {
+  font-weight: 650;
+}
+
+.request-properties dd, .request-message p {
+  white-space: pre-wrap;
+}
+
+.request-message {
+  padding-block: .75rem;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.request-message p {
+  margin-top: .25rem;
+}
+
+@media (max-width: 40rem) {
+  .request-options, .request-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.request-page .back, .request-detail .text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  justify-self: start;
+}

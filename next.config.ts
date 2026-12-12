@@ -4,7 +4,7 @@ const config: NextConfig = {
   devIndicators: false,
   agentRules: false,
   experimental: {agentUpgrade:false},
-  logging: {incomingRequests:{ignore:[/^\/(?:api\/)?track\//]}},
+  logging: {incomingRequests:{ignore:[/^\/(?:api\/)?(?:track|request|requests)\//]}},
   serverExternalPackages: ["pg", "sharp", "exceljs", "yauzl"],
   async headers() {
     return [{source: "/:path*", headers: [

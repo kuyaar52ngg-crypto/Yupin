@@ -36,7 +36,7 @@ export async function customerOrders(customerId:number,query:URLSearchParams) {
   const rows=await db.all<Order>("SELECT orders.* FROM customer_orders JOIN orders ON orders.id=customer_orders.order_id WHERE customer_id=? ORDER BY orders.id DESC LIMIT 12 OFFSET ?",customerId,(info.page-1)*12);
   return {...info,items:rows.map(order=>serialize(order,false,true))};
 }
-async function insertOrder(tx:DB,lines:Line[],customer:ReturnType<typeof contact>, requestId:string,fingerprint:string) {
+export async function insertOrder(tx:DB,lines:Line[],customer:ReturnType<typeof contact>, requestId:string,fingerprint:string) {
   const total=lines.reduce((sum,line)=>sum+line.price*line.quantity,0);
   return (await one<Order>(tx,"INSERT INTO orders(token,request_id,fingerprint,name,contact_type,contact,total,status,created_at,items) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING *",
     secret(),requestId,fingerprint,customer.name,customer.contact_type,customer.contact,total,"Новый",now(),JSON.stringify(lines)))!;

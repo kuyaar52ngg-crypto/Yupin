@@ -26,6 +26,10 @@ const schema = [
   "CREATE TABLE IF NOT EXISTS excel_batches (id TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at TEXT NOT NULL, rows TEXT NOT NULL, result TEXT)",
   "CREATE TABLE IF NOT EXISTS discussions (id IDENTITY, order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE, role TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL, request_id TEXT NOT NULL, UNIQUE(order_id,role,request_id))",
   "CREATE INDEX IF NOT EXISTS discussion_order ON discussions(order_id,id)",
+  "CREATE TABLE IF NOT EXISTS product_requests (id IDENTITY, token TEXT NOT NULL UNIQUE, customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL, url TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, color TEXT NOT NULL, size TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 999), notes TEXT NOT NULL, name TEXT NOT NULL, contact_type TEXT NOT NULL, contact TEXT NOT NULL, total INTEGER CHECK(total>0), offer_version INTEGER NOT NULL DEFAULT 0, order_id INTEGER UNIQUE REFERENCES orders(id), created_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS product_requests_customer ON product_requests(customer_id,id)",
+  "CREATE TABLE IF NOT EXISTS request_messages (id IDENTITY, product_request_id INTEGER NOT NULL REFERENCES product_requests(id) ON DELETE CASCADE, role TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL, request_id TEXT NOT NULL, UNIQUE(product_request_id,role,request_id))",
+  "CREATE INDEX IF NOT EXISTS request_messages_request ON request_messages(product_request_id,id)",
   "CREATE TABLE IF NOT EXISTS chat_imports (digest TEXT PRIMARY KEY, order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id), source TEXT NOT NULL, messages TEXT NOT NULL)",
 ];
 const globalDB = globalThis as typeof globalThis & { yupinDB?: Promise<Store> };

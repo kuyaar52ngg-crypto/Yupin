@@ -1,7 +1,10 @@
 "use client";
 
+import {ArrowLeft} from "lucide-react";
 import {type FormEvent,useState} from "react";
 import {api,date,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
+
+import {RequestsList} from "./shop-requests";
 
 const loginHelp="3–32 символа: латинские буквы, цифры, точка, дефис или подчёркивание. Первый символ — буква или цифра.";
 
@@ -20,7 +23,7 @@ export function SignIn({registration=false}:{registration?:boolean}){
   }
   return <section className="account-entry">
     <div className="account-entry-main">
-      <a className="back" href="/">← В магазин</a>
+      <a className="back" href="/"><ArrowLeft size={16} aria-hidden="true"/> В магазин</a>
       <h1 className="page-title">{registration?"Создать аккаунт":"Вход в Yupin"}</h1>
       <p className="subtle">{registration?"В аккаунте будут заказы, оформленные после входа.":"Введите логин и пароль от аккаунта покупателя или байера."}</p>
       <form className="stack" onSubmit={submit}>
@@ -62,7 +65,7 @@ interface CustomerOrders {
   page:number;
   pages:number;
 }
-export function CustomerAccount({username,page}:{username:string;page:string}){
+export function CustomerAccount({username,page,requestPage}:{username:string;page:string;requestPage:string}){
   const orders=useLoad<CustomerOrders>("/api/account/orders?page="+encodeURIComponent(page));
   const [fault,setFault]=useState("");
   const [busy,setBusy]=useState(false);
@@ -87,5 +90,6 @@ export function CustomerAccount({username,page}:{username:string;page:string}){
         <Pager data={orders.data} target="/account/"/>
       </section>:
       <section className="empty"><h2>У вас пока нет заказов</h2><p>Здесь появятся покупки, оформленные после входа в аккаунт.</p><a className="btn" href="/#catalog">Смотреть каталог</a></section>)}
+    <div id="requests"><RequestsList staff={false} page={requestPage}/></div>
   </>;
 }
