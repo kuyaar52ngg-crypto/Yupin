@@ -14,6 +14,7 @@
 
 - Страницы начинаются в `src/app/[[...page]]/page.tsx`, основное API в `src/app/api/[...path]/route.ts`.
 - Заявки и разбор ссылок имеют собственные обработчики в `src/app/api/requests/` и `src/app/api/market/`.
+- `src/app/market-search.tsx` сохраняет в `sessionStorage` только ссылку на товар. `src/app/shop-requests.tsx` удаляет её до разбора, чтобы перезагрузка не повторяла платный запрос.
 - Схема обеих баз и транзакции находятся в `src/lib/db.ts`.
 - Потоки данных, границы модулей и особенности доступа описаны в `docs/architecture.md`.
 
