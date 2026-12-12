@@ -52,7 +52,7 @@ test("sends product text and the screenshot to the configured free vision model"
       assert.equal(request.model, "meta/muse-ember-1.1:free");
       assert.match(request.messages[1].content[0].text, /台灯/);
       assert.equal(request.messages[1].content[1].image_url.url, screenshot);
-      return JSON.stringify({choices: [{message: {content: JSON.stringify({title: "Настольная лампа", price: "99 XYZ", attributes: ["Белая"]})}}]});
+      return JSON.stringify({choices: [{message: {content: JSON.stringify({title: "Настольная лампа", price: "99.50 CNY", attributes: ["Белая"]})}}]});
     },
   });
   assert.equal(result.title, "Настольная лампа");
@@ -105,4 +105,31 @@ test("the multipart route rejects an invalid screenshot before accessing the mar
   const response = await POST(request);
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /Не удалось прочитать скриншот/);
+});
+
+test("keeps unrecognized marketplace links valid for manual requests without fetching them", async () => {
+  const unexpectedLinks = [
+    "https://item.taobao.com/",
+    "https://item.taobao.com/login.htm?id=123",
+    "https://login.taobao.com/item.htm?id=123",
+    "https://detail.tmall.com/item.htm?id=not-a-listing",
+    "https://detail.1688.com/123.html",
+    "https://item.jd.com/product/123.html",
+    "https://mobile.yangkeduo.com/order.html?goods_id=123",
+    "https://detail.tmall.com/item.htm?id=123&id=456",
+    "https://3.cn/short-link",
+  ];
+  const calls: string[] = [];
+  let reservations = 0;
+  for (const url of unexpectedLinks) {
+    assert.equal(validateMarketUrl(url), url);
+    const result = await inspectMarket(url, undefined, {
+      env: {ONEBOUND_API_KEY: "fixture-key", ONEBOUND_API_SECRET: "fixture-secret"},
+      reserveOneBound: async () => {reservations++; return true;},
+      read: async (destination) => {calls.push(destination.origin + destination.pathname); return "";},
+    });
+    assert.match(result.warning ?? "", /вручную/);
+  }
+  assert.deepEqual(calls, []);
+  assert.equal(reservations, 0);
 });

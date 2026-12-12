@@ -29,3 +29,27 @@ export function validateMarketUrl(value: string): string {
   url.hash = "";
   return url.href;
 }
+
+const publicListings: Record<string, {market: Marketplace; path: RegExp; query?: string}> = {
+  "item.taobao.com": {market: "taobao", path: /^\/item\.htm$/, query: "id"},
+  "detail.tmall.com": {market: "tmall", path: /^\/item\.htm$/, query: "id"},
+  "detail.1688.com": {market: "1688", path: /^\/offer\/(\d{1,20})\.html$/},
+  "item.jd.com": {market: "jd", path: /^\/(\d{1,20})\.html$/},
+  "item.jd.hk": {market: "jd", path: /^\/(\d{1,20})\.html$/},
+  "mobile.yangkeduo.com": {market: "pinduoduo", path: /^\/goods\.html$/, query: "goods_id"},
+};
+
+export function publicListing(value: string): {url: URL; market: Marketplace; id: string} | undefined {
+  const url = new URL(validateMarketUrl(value));
+  const listing = publicListings[url.hostname];
+  if (!listing) return;
+  const match = listing.path.exec(url.pathname);
+  if (!match) return;
+  const ids = listing.query ? url.searchParams.getAll(listing.query) : [match[1]];
+  const [id] = ids;
+  if (ids.length !== 1 || !id || !/^\d{1,20}$/.test(id)) return;
+
+  url.search = "";
+  if (listing.query) url.searchParams.set(listing.query, id);
+  return {url, market: listing.market, id};
+}

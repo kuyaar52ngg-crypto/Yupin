@@ -101,7 +101,7 @@ export function RequestForm(){
             {preview&&<div className="request-preview" aria-live="polite">
               {image&&<img src={image} alt="Фото товара с площадки" referrerPolicy="no-referrer"/>}
               <div className="stack">
-                {previewText(preview.price,120)&&<p>Цена на площадке · {previewText(preview.price,120)}</p>}
+                {previewText(preview.price,120)&&<p>Цена из карточки · {previewText(preview.price,120)}</p>}
                 {!!attributes.length&&<ul>{attributes.map((value,index)=><li key={index}>{value}</li>)}</ul>}
                 {previewText(preview.warning,500)&&<p className="small">{previewText(preview.warning,500)}</p>}
               </div>
