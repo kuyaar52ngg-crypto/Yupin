@@ -1,8 +1,13 @@
+import {reserveOneBoundCall} from "./market-budget";
 import {marketplace, validateMarketUrl, type Marketplace} from "./market-url";
 import {readMarket, type ReadMarket} from "./market-transport";
 
 type Fields = {title?: string; description?: string; image?: string; price?: string; attributes?: string[]};
-type MarketOptions = {env: Record<string, string | undefined>; read: ReadMarket};
+type MarketOptions = {
+  env: Record<string, string | undefined>;
+  read: ReadMarket;
+  reserveOneBound?: () => Promise<boolean>;
+};
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -40,8 +45,8 @@ function itemId(url: URL, market: Marketplace) {
   return candidate && /^\d{1,20}$/.test(candidate) ? candidate : undefined;
 }
 
-async function oneBound(url: URL, market: Marketplace, id: string | undefined, {read, env}: MarketOptions): Promise<Fields> {
-  if (!id || !env.ONEBOUND_API_KEY || !env.ONEBOUND_API_SECRET) return {};
+async function oneBound(url: URL, market: Marketplace, id: string | undefined, {read, env, reserveOneBound}: MarketOptions): Promise<Fields> {
+  if (!id || !env.ONEBOUND_API_KEY || !env.ONEBOUND_API_SECRET || !reserveOneBound || !await reserveOneBound()) return {};
   const source = market === "tmall" ? "taobao" : market;
   const api = new URL(`https://api-gw.onebound.cn/${source}/item_get/`);
   api.search = new URLSearchParams({key: env.ONEBOUND_API_KEY, secret: env.ONEBOUND_API_SECRET, num_iid: id, result_type: "json"}).toString();
@@ -147,7 +152,7 @@ async function attempt(action: () => Promise<Fields>): Promise<Fields> {
 }
 
 export async function inspectMarket(
-  value: string, screenshot?: string, options: MarketOptions = {env: process.env, read: readMarket},
+  value: string, screenshot?: string, options: MarketOptions = {env: process.env, read: readMarket, reserveOneBound: reserveOneBoundCall},
 ): Promise<Fields & {warning?: string}> {
   const url = new URL(validateMarketUrl(value));
   const market = marketplace(url.hostname)!;

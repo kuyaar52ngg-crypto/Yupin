@@ -15,6 +15,7 @@ test("uses the dedicated OneBound interface on all five marketplaces", async () 
   for (const [link, endpoint] of listings) {
     const result = await inspectMarket(link, undefined, {
       env: {ONEBOUND_API_KEY: "fixture-key", ONEBOUND_API_SECRET: "fixture-secret"},
+      reserveOneBound: async () => true,
       async read(url: URL) {
         assert.equal(url.host, "api-gw.onebound.cn");
         assert.equal(url.pathname, `/${endpoint}/item_get/`);
@@ -25,6 +26,19 @@ test("uses the dedicated OneBound interface on all five marketplaces", async () 
     assert.equal(result.title, "台灯", endpoint);
     assert.equal(result.price, "42.50 CNY", endpoint);
   }
+});
+
+test("never calls OneBound when the shared budget refuses the reservation", async () => {
+  const hosts: string[] = [];
+  await inspectMarket(listings[0][0], undefined, {
+    env: {ONEBOUND_API_KEY: "fixture-key", ONEBOUND_API_SECRET: "fixture-secret"},
+    reserveOneBound: async () => false,
+    async read(url: URL) {
+      hosts.push(url.hostname);
+      return "";
+    },
+  });
+  assert.deepEqual(hosts, ["item.taobao.com"]);
 });
 
 test("sends product text and the screenshot to the configured free vision model", async () => {
