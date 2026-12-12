@@ -11,7 +11,7 @@ const config: NextConfig = {
       {key:"Referrer-Policy", value:"no-referrer"},
       {key:"X-Content-Type-Options", value:"nosniff"},
       {key:"X-Frame-Options", value:"DENY"},
-    ]}];
+    ]},{source:"/buyer/preview",headers:[{key:"X-Frame-Options",value:"SAMEORIGIN"}]}];
   },
   async redirects() {
     return [{source: "/static/catalog/:path*", destination: "/catalog/:path*", permanent:true}];

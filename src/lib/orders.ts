@@ -71,12 +71,12 @@ export async function checkout(data:Input,fingerprint:string,customerId?:number)
     return serialize(order,false,true);
   });
 }
-export async function orderDetail(value:number|string,staff:boolean) {
+export async function orderDetail(value:number|string,staff:boolean,includeSource=staff) {
   const {db}=await store();
   const order=await findOrder(db,value);
   const discussion=await db.all<Message>("SELECT id,role,text,created_at FROM discussions WHERE order_id=? ORDER BY id DESC LIMIT 200",order.id);
   const info={...serialize(order,staff),discussion:discussion.reverse()};
-  if (!staff) return info;
+  if (!staff || !includeSource) return info;
   const imported=await one<{source:string;messages:string}>(db,"SELECT source,messages FROM chat_imports WHERE order_id=?",order.id);
   return {...info,imported:imported?{source:imported.source,messages:JSON.parse(imported.messages) as SourceMessage[]}:null};
 }

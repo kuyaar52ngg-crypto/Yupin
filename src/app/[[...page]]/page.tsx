@@ -1,3 +1,6 @@
+import {homeState} from "@/lib/storefront";
+import {Team} from "../team";
+import {Builder,Preview} from "../builder";
 import {headers} from "next/headers";
 import {notFound,redirect} from "next/navigation";
 import {session} from "@/lib/auth";
@@ -19,40 +22,51 @@ export default async function ShopPage({params,searchParams}:PageProps){
   const segments=(await params).page??[];
   const [section,view,key]=segments;
   const query=await searchParams;
+  const storefront=await homeState();
+  const published=storefront.published;
+  const sections=published.sections.filter(block=>block.visible);
+  const home={...published,sections,
+    slides:sections.some(block=>block.kind==="hero")?published.slides:[],
+    tiles:sections.some(block=>block.kind==="catalog")?published.tiles.filter(tile=>tile.visible):[]};
   if(section==="buyer"&&view==="login"&&segments.length===2) redirect("/login/");
   if((section==="login"||section==="register"||section==="account")&&segments.length===1){
     const viewer=await session(new Request("http://localhost",{headers:await headers()}));
-    if(viewer?.role==="buyer") redirect("/buyer/");
+    if(viewer && viewer.role!=="customer") redirect("/buyer/");
     if(section==="account"){
       if(!viewer) redirect("/login/");
-      return <Shell><CustomerAccount username={viewer.username} page={typeof query.page==="string"?query.page:"1"} requestPage={typeof query.requests_page==="string"?query.requests_page:"1"}/></Shell>;
+      return <Shell home={home}><CustomerAccount username={viewer.username} page={typeof query.page==="string"?query.page:"1"} requestPage={typeof query.requests_page==="string"?query.requests_page:"1"}/></Shell>;
     }
     if(viewer)redirect("/account/");
-    return <Shell><SignIn registration={section==="register"}/></Shell>;
+    return <Shell home={home}><SignIn registration={section==="register"}/></Shell>;
   }
   if(section==="buyer"){
     const viewer=await session(new Request("http://localhost",{headers:await headers()}));
     if(!viewer)redirect("/login/");
-    if(viewer.role!=="buyer")redirect("/account/");
+    if(viewer.role==="customer")redirect("/account/");
     if(segments.length>3)notFound();
     const active=view??"orders";
+    if(viewer.role==="operator" && active!=="orders")redirect("/buyer/orders/");
+    const root=viewer.role==="superadmin";
+    if(active==="preview" && root && !key) return <Preview/>;
     let content;
-    if(active==="orders") content=key ? <OrderDetail value={key} staff/> : <BuyerOrders page={typeof query.page==="string"?query.page:"1"}/>;
+    if(active==="orders") content=key ? <OrderDetail value={key} staff/> : <BuyerOrders canImport={viewer.role!=="operator"} page={typeof query.page==="string"?query.page:"1"}/>;
+    else if(active==="employees"&&!key) content=<Team root={root}/>;
+    else if(active==="home"&&root&&!key) content=<Builder initial={storefront}/>;
     else if(active==="requests") content=key?<RequestPage value={key} staff/>:<RequestsList staff page={typeof query.page==="string"?query.page:"1"}/>;
     else if(active==="chat-import"&&!key) content=<ChatImport/>;
     else if(active==="products"||(active==="import"&&!key)) content=<StaffShop segments={segments}/>;
     else notFound();
-    return <Shell><BuyerNav active={active}/>{content}</Shell>;
+    return <Shell home={home}><BuyerNav active={active} role={viewer.role}/>{content}</Shell>;
   }
-  if(section==="request"&&segments.length<=2) return <Shell>{view?<RequestPage value={view} staff={false}/>:<RequestForm/>}</Shell>;
-  if(section==="track"&&view&&segments.length===2) return <Shell><OrderDetail value={view} staff={false}/></Shell>;
+  if(section==="request"&&segments.length<=2) return <Shell home={home}>{view?<RequestPage value={view} staff={false}/>:<RequestForm/>}</Shell>;
+  if(section==="track"&&view&&segments.length===2) return <Shell home={home}><OrderDetail value={view} staff={false}/></Shell>;
   if(!section||(section==="cart"&&segments.length===1)||(section==="product"&&view&&segments.length===2)){
     const filters=new URLSearchParams();
     for(const key of ["q","category","page"]){
       const value=query[key];
       if(typeof value==="string")filters.set(key,value);
     }
-    return <Shell><PublicShop segments={segments} searchQuery={filters.toString()}/></Shell>;
+    return <Shell home={home}><PublicShop home={home} segments={segments} searchQuery={filters.toString()}/></Shell>;
   }
   notFound();
 }

@@ -219,3 +219,9 @@ table .list-title{font-size:.94rem}
   .product-card .stepper button,.product-card .remove-from-cart {width:36px}
   .product-card .stepper output {min-width:22px}
 }
+
+.brand,.site-nav a,.site-footer p,.site-footer a {min-width:0;overflow-wrap:anywhere}
+.brand img {width:32px;height:32px;object-fit:contain;flex:none}
+.site-footer {flex-wrap:wrap}
+.site-footer p {white-space:pre-line}
+@media (max-width:760px) {.site-footer nav {flex-wrap:wrap}}

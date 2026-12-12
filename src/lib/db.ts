@@ -12,6 +12,9 @@ export async function one<T>(db: DB, sql: string, ...values: Values) {
   return (await db.all<T>(sql, ...values))[0];
 }
 const schema = [
+  "CREATE TABLE IF NOT EXISTS employees (username TEXT PRIMARY KEY, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('buyer','operator')), enabled INTEGER NOT NULL DEFAULT 1)",
+  "CREATE TABLE IF NOT EXISTS staff_sessions (digest TEXT PRIMARY KEY, username TEXT NOT NULL, expires TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS storefront_images (id TEXT PRIMARY KEY, image BINARY NOT NULL)",
   "CREATE TABLE IF NOT EXISTS categories (name TEXT PRIMARY KEY)",
   "CREATE TABLE IF NOT EXISTS products (id IDENTITY, sku TEXT NOT NULL UNIQUE, name TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>0), description TEXT NOT NULL, category TEXT NOT NULL DEFAULT '', published INTEGER NOT NULL DEFAULT 0, version TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, product_id INTEGER REFERENCES products(id) ON DELETE CASCADE, owner TEXT, position INTEGER NOT NULL, full BINARY NOT NULL, thumb BINARY NOT NULL, created_at TEXT NOT NULL)",

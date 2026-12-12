@@ -31,7 +31,7 @@ export function MarketSearch({value, change, search, busy, disabled}: {
   </div>;
 }
 
-export function ShopPaths() {
+export function ShopPaths({title,body,catalog}:{title:string;body:string;catalog:boolean}) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   function search() {
@@ -48,14 +48,14 @@ export function ShopPaths() {
   return <section className="shop-paths">
     <div className="wrap">
       <div>
-        <h2>Заказать по ссылке</h2>
-        <p className="subtle">Байер рассчитает цену с доставкой до подтверждения заказа.</p>
+        <h2>{title}</h2>
+        <p className="subtle">{body}</p>
       </div>
       <div>
         <MarketSearch value={text} change={value => {setText(value); setError("");}} search={search}/>
         {error && <p role="alert">{error} <a href="/request/">Открыть форму</a></p>}
       </div>
-      <a className="btn secondary" href="#catalog">К каталогу <ArrowDown size={17} aria-hidden="true"/></a>
+      <a className="btn secondary" href={catalog?"#catalog":"/?page=1#catalog"}>К каталогу <ArrowDown size={17} aria-hidden="true"/></a>
     </div>
   </section>;
 }

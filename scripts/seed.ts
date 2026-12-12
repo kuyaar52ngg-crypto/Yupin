@@ -49,6 +49,15 @@ async function seed() {
     });
     console.log("Демонстрационный каталог подготовлен.");
   }
+  if (!process.env.DATABASE_URL && !process.env.SUPERADMIN_PASSWORD) {
+    const file = ".local/superadmin-password";
+    mkdirSync(".local",{recursive:true,mode:0o700});
+    if (!existsSync(file)) writeFileSync(file,randomBytes(18).toString("base64url")+"\n",{mode:0o600,flag:"wx"});
+    chmodSync(file,0o600);
+    const hash = passwordHash(readFileSync(file,"utf8").trim());
+    await transaction(tx=>tx.run("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING","superadmin_password",hash));
+    console.log("Пароль суперадмина хранится в .local/superadmin-password.");
+  }
   if (!process.env.DATABASE_URL&&!process.env.BUYER_PASSWORD) {
     const path=".local/buyer-password";
     mkdirSync(".local",{recursive:true,mode:0o700});

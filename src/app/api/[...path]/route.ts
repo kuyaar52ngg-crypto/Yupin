@@ -1,4 +1,6 @@
-import {buyer,checkoutCookie,ensureOrigin,login,logout,register,session} from "@/lib/auth";
+import {homeState,saveHome,homeImage,addHomeImage} from "@/lib/storefront";
+import {employees} from "@/lib/employees";
+import {requireStaff,staffOwner,checkoutCookie,ensureOrigin,login,logout,register,session} from "@/lib/auth";
 import {browse,saveProduct,upload} from "@/lib/catalog";
 import {categoryNames,createCategory} from "@/lib/categories";
 import {parseChat} from "@/lib/chat";
@@ -54,8 +56,18 @@ async function handle(request:Request, context:Route) {
       if(path.length===2&&!post) return output(await orderDetail(key,false));
       if(path.length===3&&path[2]==="discussion"&&post) return output(await postMessage(key,"customer",await json(request)),201);
     }
+    if(!post && path[0]==="storefront" && path[1]==="images" && path.length===3){
+      return await homeImage(path[2],(await session(request))?.role==="superadmin");
+    }
     if(path[0]==="buyer") {
-      const owner=(await buyer(request))!;
+      if(path[1]==="home"){
+        await requireStaff(request,["superadmin"]);
+        if(path.length===2) return output(post?await saveHome(await json(request)):await homeState());
+        if(post && route==="buyer/home/images") return output(await addHomeImage(await formFile(request,MAX_PHOTO)),201);
+      }
+      if(route==="buyer/employees") return output(await employees(request,post?await json(request):undefined));
+      const viewer=await requireStaff(request,path[1]==="orders"?["superadmin","buyer","operator"]:["superadmin","buyer"]);
+      const owner=staffOwner(viewer.username);
       if(route==="buyer/categories"&&post) return output(await createCategory((await json(request)).name),201);
       if(path[1]==="products"&&path.length<=3) {
         const key=path[2]===undefined?undefined:id(path[2]);
@@ -68,7 +80,7 @@ async function handle(request:Request, context:Route) {
       if(route==="buyer/orders"&&!post) return output(await orderList(query));
       if(path[1]==="orders"&&path.length>=3) {
         const key=id(path[2]);
-        if(path.length===3) return output(post?await changeStatus(key,(await json(request)).status):await orderDetail(key,true));
+        if(path.length===3) return output(post?await changeStatus(key,(await json(request)).status):await orderDetail(key,true,viewer.role!=="operator"));
         if(path.length===4&&path[3]==="discussion"&&post) return output(await postMessage(key,"buyer",await json(request)),201);
       }
       if(route==="buyer/import/template"&&!post) return excelTemplate();

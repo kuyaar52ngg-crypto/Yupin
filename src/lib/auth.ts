@@ -11,8 +11,10 @@ const scryptKey = promisify(scrypt);
 const pbkdf2Key = promisify(pbkdf2);
 export const digest = (value:string) => createHash("sha256").update(value).digest("hex");
 export const secret = () => randomBytes(32).toString("base64url");
+interface Employee {username:string;role:"buyer"|"operator";password:string;enabled:number}
 interface Customer {id:number;username:string;password:string}
-export type Session = {role:"buyer"} | {role:"customer";id:number;username:string};
+export type StaffRole = "superadmin" | "buyer" | "operator";
+export type Session = {role:StaffRole;username:string} | {role:"customer";id:number;username:string};
 
 export function cookie(request:Request, name:string) {
   return request.headers.get("cookie")?.split(/;\s*/).find(value => value.startsWith(name+"="))?.slice(name.length+1) ?? "";
@@ -36,8 +38,17 @@ export async function session(request:Request):Promise<Session|null> {
   const buyerToken=cookie(request,buyerCookie), customerToken=cookie(request,customerCookie);
   if (!buyerToken&&!customerToken) return null;
   const {db}=await store(), timestamp=now();
+  if (buyerToken) {
+    const record=await one<{username:string;role:"buyer"|"operator"|null;enabled:number|null}>(db,
+      "SELECT s.username,e.role,e.enabled FROM staff_sessions s LEFT JOIN employees e ON e.username=s.username WHERE s.digest=? AND s.expires>?",
+      digest(buyerToken),timestamp);
+    if (record) {
+      if (record.username===adminUsername() && !record.role && record.username!==buyerUsername()) return {role:"superadmin",username:record.username};
+      if (record.enabled && record.role) return {role:record.role,username:record.username};
+    }
+  }
   if (buyerToken&&await one(db,"SELECT digest FROM buyer_sessions WHERE digest=? AND expires>?",digest(buyerToken),timestamp)) {
-    return {role:"buyer"};
+    return {role:"buyer",username:buyerUsername()};
   }
   if (!customerToken) return null;
   const customer=await one<{id:number;username:string}>(db,
@@ -47,7 +58,7 @@ export async function session(request:Request):Promise<Session|null> {
 }
 export async function buyer(request:Request, required=true) {
   const viewer=await session(request);
-  if (viewer?.role==="buyer") return "buyer";
+  if (viewer?.role==="buyer" || viewer?.role==="superadmin") return staffOwner(viewer.username);
   if (required) throw new Problem(viewer?"Кабинет доступен только байеру.":"Войдите в аккаунт.",viewer?403:401);
   return null;
 }
@@ -84,10 +95,18 @@ function limit(request:Request,bucket:string,max:number) {
   attempts.set(key,{...entry,count:entry.count+1});
   return ()=>attempts.delete(key);
 }
-const buyerUsername=()=> (process.env.BUYER_USERNAME||"buyer").toLowerCase();
+export const buyerUsername=()=> (process.env.BUYER_USERNAME||"buyer").toLowerCase();
+export const adminUsername=()=> (process.env.SUPERADMIN_USERNAME||"superadmin").toLowerCase();
+export const staffOwner=(name:string)=>name===buyerUsername()?"buyer":"staff:"+name;
+export async function requireStaff(request:Request, roles:StaffRole[]) {
+  const viewer=await session(request);
+  if (!viewer) throw new Problem("Войдите в аккаунт.",401);
+  if (viewer.role==="customer" || !roles.includes(viewer.role)) throw new Problem("Недостаточно прав.",403);
+  return viewer;
+}
 const usernameFrom=(data:Input)=>typeof data.username==="string"?data.username.trim().toLowerCase():"";
 async function revoke(tx:DB,request:Request) {
-  for(const [name,table] of [[buyerCookie,"buyer_sessions"],[customerCookie,"customer_sessions"]]){
+  for(const [name,table] of [[buyerCookie,"buyer_sessions"],[buyerCookie,"staff_sessions"],[customerCookie,"customer_sessions"]]){
     const previous=cookie(request,name);
     if(previous) await tx.run(`DELETE FROM ${table} WHERE digest=?`,digest(previous));
   }
@@ -97,13 +116,17 @@ function clearCookies(request:Request) {
 }
 async function issue(tx:DB,request:Request,viewer:Session) {
   const token=secret(), expires=new Date(Date.now()+sessionAge*1000).toISOString();
-  const name=viewer.role==="buyer"?buyerCookie:customerCookie;
-  const other=viewer.role==="buyer"?customerCookie:buyerCookie;
+  const name=viewer.role!=="customer"?buyerCookie:customerCookie;
+  const other=viewer.role!=="customer"?customerCookie:buyerCookie;
   await revoke(tx,request);
   await tx.run("DELETE FROM buyer_sessions WHERE expires<=?",now());
   await tx.run("DELETE FROM customer_sessions WHERE expires<=?",now());
-  if(viewer.role==="buyer") await tx.run("INSERT INTO buyer_sessions(digest,expires) VALUES(?,?)",digest(token),expires);
-  else await tx.run("INSERT INTO customer_sessions(digest,customer_id,expires) VALUES(?,?,?)",digest(token),viewer.id,expires);
+  await tx.run("DELETE FROM staff_sessions WHERE expires<=?",now());
+  if(viewer.role!=="customer" && viewer.username!==buyerUsername()){
+    await tx.run("INSERT INTO staff_sessions(digest,username,expires) VALUES(?,?,?)",digest(token),viewer.username,expires);
+  }
+  else if(viewer.role==="buyer") await tx.run("INSERT INTO buyer_sessions(digest,expires) VALUES(?,?)",digest(token),expires);
+  else if(viewer.role==="customer") await tx.run("INSERT INTO customer_sessions(digest,customer_id,expires) VALUES(?,?,?)",digest(token),viewer.id,expires);
   return {role:viewer.role,cookies:[cookieHeader(other,"",0,request),cookieHeader(name,token,sessionAge,request)]};
 }
 export async function login(request:Request,data:Input) {
@@ -114,13 +137,23 @@ export async function login(request:Request,data:Input) {
   if(!name||!password||name.length>128) throw invalid;
   const clearLimit=limit(request,"login:"+name,8);
   const {db,transaction}=await store();
-  if(name===buyerUsername()) {
-    const stored=await one<{value:string}>(db,"SELECT value FROM settings WHERE key=?","buyer_password");
-    const configured=process.env.BUYER_PASSWORD;
-    const valid=configured?equal(Buffer.from(digest(password)),Buffer.from(digest(configured))):!!stored&&await matches(password,stored.value);
-    if(!valid) throw invalid;
-    clearLimit();
-    return transaction(tx=>issue(tx,request,{role:"buyer"}));
+  const employee=await one<Employee>(db,"SELECT * FROM employees WHERE username=?",name);
+  const root=name===adminUsername() && name!==buyerUsername() && !employee &&
+    !await one(db,"SELECT id FROM customers WHERE username=?",name);
+  if (employee || name===buyerUsername() || root) {
+    const setting=root?"superadmin_password":"buyer_password";
+    const configured=root?process.env.SUPERADMIN_PASSWORD:name===buyerUsername()?process.env.BUYER_PASSWORD:undefined;
+    const builtin=root || name===buyerUsername();
+    const stored=employee?.password || (builtin ? (await one<{value:string}>(db,"SELECT value FROM settings WHERE key=?",setting))?.value : undefined);
+    const valid=configured ? equal(Buffer.from(digest(password)),Buffer.from(digest(configured))) :
+      !!stored && await matches(password,stored);
+    if(!valid || employee?.enabled===0) throw invalid;
+    return transaction(async tx=>{
+      const current=await one<Employee>(tx,"SELECT * FROM employees WHERE username=?",name);
+      if(current?.password!==employee?.password || current?.enabled===0 || current?.role!==employee?.role) throw invalid;
+      clearLimit();
+      return issue(tx,request,{role:root?"superadmin":employee?.role??"buyer",username:name});
+    });
   }
   const customer=await one<Customer>(db,"SELECT id,username,password FROM customers WHERE username=?",name);
   if(!customer || !await matches(password,customer.password)) throw invalid;
@@ -130,7 +163,7 @@ export async function login(request:Request,data:Input) {
 export async function register(request:Request,data:Input) {
   limit(request,"register",8);
   const name=usernameFrom(data), password=data.password;
-  if(typeof data.username!=="string" || !/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name) || ["buyer",buyerUsername()].includes(name)) {
+  if(typeof data.username!=="string" || !/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name) || ["buyer",buyerUsername(),adminUsername()].includes(name)) {
     throw new Problem("Введите логин из 3–32 латинских букв, цифр, точек, дефисов или подчёркиваний. Начните с буквы или цифры.");
   }
   if(typeof password!=="string"||password.length<8||password.length>128||!password.trim()) throw new Problem("Пароль должен содержать от 8 до 128 символов.");
@@ -138,6 +171,7 @@ export async function register(request:Request,data:Input) {
   const salt=randomBytes(16).toString("hex");
   const key=await scryptKey(password,salt,64) as Buffer;
   return transaction(async tx=>{
+    if(await one(tx,"SELECT username FROM employees WHERE username=?",name)) throw new Problem("Этот логин уже занят.",409);
     const record=await one<{id:number}>(tx,
       "INSERT INTO customers(username,password) VALUES(?,?) ON CONFLICT(username) DO NOTHING RETURNING id",
       name,`scrypt$${salt}$${key.toString("hex")}`);

@@ -17,15 +17,15 @@ export function SignIn({registration=false}:{registration?:boolean}){
     if(busy)return;
     setBusy(true);setFault("");
     try{
-      const {role}=await api<{role:"buyer"|"customer"}>(registration?"/api/register":"/api/login",Object.fromEntries(new FormData(event.currentTarget)));
-      location.replace(role==="buyer"?"/buyer/":"/account/");
+      const {role}=await api<{role:"buyer"|"operator"|"superadmin"|"customer"}>(registration?"/api/register":"/api/login",Object.fromEntries(new FormData(event.currentTarget)));
+      location.replace(role==="customer"?"/account/":role==="superadmin"?"/buyer/home/":"/buyer/");
     }catch(error){setFault(errorText(error));setBusy(false);}
   }
   return <section className="account-entry">
     <div className="account-entry-main">
       <a className="back" href="/"><ArrowLeft size={16} aria-hidden="true"/> В магазин</a>
       <h1 className="page-title">{registration?"Создать аккаунт":"Вход в Yupin"}</h1>
-      <p className="subtle">{registration?"В аккаунте будут заказы, оформленные после входа.":"Введите логин и пароль от аккаунта покупателя или байера."}</p>
+      <p className="subtle">{registration?"В аккаунте будут заказы, оформленные после входа.":"Введите логин и пароль от аккаунта покупателя или сотрудника."}</p>
       <form className="stack" onSubmit={submit}>
         <label className="field">
           Логин

@@ -19,3 +19,18 @@
   .category-card-copy strong {font-size:clamp(17px, 4.8vw, 29px)}
   .category-card-copy .ico {width:17px}
 }
+
+main.wrap:has(.landing) {width:100%}
+.landing .category-cards {grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+.landing .category-card-copy strong {overflow-wrap:anywhere}
+.landing .category-text-card span {width:100%}
+.home-banner {display:flex;align-items:center;gap:5%;padding-block:4vw;overflow-wrap:anywhere}
+.home-banner img {width:50%;max-height:65svh;object-fit:cover}
+.home-banner h2 {font-weight:800;letter-spacing:-.05em;font-size:clamp(30px,4vw,68px);line-height:1.06}
+.home-banner p {white-space:pre-line;margin:16px 0}
+body:has(.landing) .landing .btn:not(.secondary) {background:var(--action)}
+@media(max-width:800px){
+  .landing .category-cards {grid-template-columns:repeat(min(2,var(--columns)),minmax(0,1fr))}
+  .home-banner {flex-direction:column;align-items:stretch;gap:20px;padding-block:30px}
+  .home-banner img {width:100%}
+}

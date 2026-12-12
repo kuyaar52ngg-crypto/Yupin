@@ -132,6 +132,40 @@ test("order ownership comes from the signed-in session and never from an entered
   assert.equal((await (await owner.request("account/orders")).json()).items[0].id,signedOrder.id);
 });
 
+test("staff roles enforce server boundaries, publish drafts and revoke access",async()=>{
+  const admin=new BrowserSession(), buyer=new BrowserSession(), operator=new BrowserSession();
+  const password=randomUUID();
+  process.env.SUPERADMIN_PASSWORD=password;
+  process.env.SUPERADMIN_USERNAME="superadmin";
+  assert.equal((await admin.request("login",{username:"superadmin",password})).status,200);
+  assert.equal((await buyer.request("login",{username:"buyer",password:buyerPassword})).status,200);
+  const team="buyer/employees", home="buyer/home";
+  const create={action:"create",role:"operator",username:"staff.test",password};
+  assert.equal((await buyer.request(team,{...create,role:"buyer"})).status,403);
+  assert.equal((await buyer.request(team,create)).status,200);
+  assert.equal((await operator.request("login",create)).status,200);
+  assert.equal((await operator.request("buyer/orders")).status,200);
+  for(const path of [team,home,"buyer/products","buyer/import/template"]){
+    assert.equal((await operator.request(path)).status,403);
+  }
+  assert.equal((await buyer.request(home)).status,403);
+  const state=await (await admin.request(home)).json();
+  const draft={...state.draft,brand:"Другая витрина"};
+  const change={action:"save",revision:state.revision,home:draft};
+  const saved=await (await admin.request(home,change)).json();
+  assert.equal(saved.published.brand,state.published.brand);
+  assert.equal(saved.draft.brand,draft.brand);
+  assert.equal((await admin.request(home,change)).status,409);
+  const published=await (await admin.request(home,{...change,revision:saved.revision,action:"publish"})).json();
+  assert.equal(published.published.brand,draft.brand);
+  const restored=await (await admin.request(home,{revision:published.revision,action:"restore"})).json();
+  assert.equal(restored.published.brand,state.published.brand);
+  assert.equal((await buyer.request(team,{action:"access",username:create.username,enabled:false})).status,200);
+  assert.equal((await operator.request("buyer/orders")).status,401);
+  assert.equal((await operator.request("login",create)).status,401);
+  delete process.env.SUPERADMIN_PASSWORD;
+});
+
 test("successful customer login cannot reset the buyer login throttle",async()=>{
   const browser=new BrowserSession();
   for(let attempt=0;attempt<8;attempt++){

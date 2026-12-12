@@ -14,11 +14,11 @@ interface OrderPage {items:Order[];page:number;pages:number;new_count:number}
 function Status({value}:{value:OrderStatus}){
   return <span className={"status"+(value==="Новый"?" new":"")}>{value}</span>;
 }
-export function BuyerOrders({page}:{page:string}){
+export function BuyerOrders({page,canImport}:{page:string;canImport:boolean}){
   const {data,error,reload}=useLoad<OrderPage>("/api/buyer/orders?page="+encodeURIComponent(page));
   return <>
     <div className="page-head"><div className="heading-count"><h1 className="page-title">Заказы</h1>{data&&<span className="status new">Новых: {data.new_count}</span>}</div>
-      <div className="actions"><a className="btn" href="/buyer/chat-import/">Перенести из чата</a><button className="btn secondary" onClick={reload}>Обновить список</button></div>
+      <div className="actions">{canImport&&<a className="btn" href="/buyer/chat-import/">Перенести из чата</a>}<button className="btn secondary" onClick={reload}>Обновить список</button></div>
     </div>
     <ErrorBox error={error}/>
     {!data&&!error&&<p className="loading" role="status">Загружаем заказы…</p>}

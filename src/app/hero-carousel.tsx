@@ -3,14 +3,11 @@
 import {useEffect, useRef, useState, type TouchEvent} from "react";
 import "./hero-carousel.css";
 
-const slides = [
-  {image: "/hero/studio.webp", alt: "Светлые кеды на фоне оранжевых студийных декораций"},
-  {image: "/hero/living-room.webp", alt: "Светлая гостиная с креслами, ковром и зелёными растениями"},
-  {image: "/hero/training.webp", alt: "Тренировка на коврике в светлом зале"},
-];
-const intervalMs = 6000;
+import type {Home} from "@/lib/home";
 
-export function HeroCarousel() {
+export function HeroCarousel({home}:{home:Home}) {
+  const {slides,autoplay}=home;
+  const intervalMs=home.seconds*1000;
   const [current, setCurrent] = useState(0);
   const [playing, setPlaying] = useState(false);
   const touch = useRef<{x: number; y: number} | null>(null);
@@ -28,10 +25,10 @@ export function HeroCarousel() {
   }, []);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !autoplay || slides.length<2) return;
     const timer = window.setTimeout(() => setCurrent(value => (value + 1) % slides.length), intervalMs);
     return () => window.clearTimeout(timer);
-  }, [current, playing]);
+  }, [current, playing, autoplay, intervalMs, slides.length]);
 
   function changeSlide(offset: number) {
     setCurrent(value => (value + offset + slides.length) % slides.length);
@@ -47,7 +44,7 @@ export function HeroCarousel() {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) changeSlide(dx > 0 ? -1 : 1);
   }
 
-  return <section className="yupin-carousel" aria-label="Подборки товаров Yupin. Листайте стрелками или свайпом."
+  return <section style={{height:home.height+"svh"}} className="yupin-carousel" aria-label="Подборки товаров Yupin. Листайте стрелками или свайпом."
     aria-roledescription="карусель" aria-live={playing ? "off" : "polite"} tabIndex={0}
     onKeyDown={event => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -59,8 +56,8 @@ export function HeroCarousel() {
       touch.current = event.touches.length === 1 && point ? {x: point.clientX, y: point.clientY} : null;
     }}
     onTouchEnd={swipe} onTouchCancel={() => {touch.current = null;}}>
-    {slides.map((slide, index) => <img key={slide.image} src={slide.image} alt={slide.alt}
-      aria-hidden={index !== current} fetchPriority={index === 0 ? "high" : "low"}
-      className={index === current ? "is-current" : undefined}/>)}
+    {slides.map((slide, index) => <img key={index} style={{objectPosition:"50% "+slide.position+"%"}} src={slide.image} alt={slide.alt}
+      aria-hidden={index !== current%slides.length} fetchPriority={index === 0 ? "high" : "low"}
+      className={index === current%slides.length ? "is-current" : undefined}/>)}
   </section>;
 }
