@@ -1,7 +1,10 @@
 "use client";
 
-import {useEffect, useRef, useState, type FormEvent, type ReactNode} from "react";
+import {useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref} from "react";
+import {ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, Search, ShoppingBag, Trash2} from "lucide-react";
 import type {Photo} from "@/lib/catalog";
+import {collections} from "@/lib/collections";
+import {cartLimit, readCart, useCart, writeCart, type CartItem} from "./shop-cart";
 import {HeroCarousel} from "./hero-carousel";
 import "./category-cards.css";
 
@@ -16,25 +19,16 @@ interface Item {
   photos: Photo[];
 }
 interface CatalogPage {page: number; pages: number; total: number; items: Item[]}
-interface CartItem {id: number; name: string; price: number; thumbnail: string; quantity: number}
 type ContactType = "phone" | "telegram" | "email";
 interface Draft {name: string; contact_type: ContactType; contact: string}
 type RequestState<T> = {data: T; error: ""} | {data: null; error: string};
 
-const cartKey = "yupin.cart";
 const checkoutKey = "yupin.checkout";
 const submissionKey = "yupin.submit";
 const money = new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB", minimumFractionDigits: 0});
 const contactMethods = {phone: "Телефон", telegram: "Telegram", email: "Email"};
 const contactExamples = {phone: "+7 999 123-45-67", telegram: "@username", email: "name@example.com"};
 const blankDraft: Draft = {name: "", contact_type: "phone", contact: ""};
-const iconPaths = {
-  arrow: "M4 12h15m-6-6 6 6-6 6",
-  back: "M20 12H5m6-6-6 6 6 6",
-  search: "M21 21l-5.2-5.2M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z",
-  add: "M12 5v14M5 12h14",
-};
-
 class ShopError extends Error {
   constructor(message: string, readonly details: Record<string, unknown>, readonly status: number) {
     super(message);
@@ -87,47 +81,6 @@ function usePageTitle(title: string) {
   }, [title]);
 }
 
-function readCart(): CartItem[] {
-  try {
-    const rows = JSON.parse(localStorage.getItem(cartKey) ?? "[]");
-    if (!Array.isArray(rows)) return [];
-    return rows.filter(row =>
-      row && Number.isSafeInteger(row.id) && row.id > 0 &&
-      Number.isSafeInteger(row.quantity) && row.quantity > 0 && row.quantity <= 999 &&
-      Number.isSafeInteger(row.price) && row.price > 0 &&
-      typeof row.name === "string" && typeof row.thumbnail === "string");
-  } catch {
-    return [];
-  }
-}
-
-function writeCart(rows: CartItem[]) {
-  localStorage.setItem(cartKey, JSON.stringify(rows));
-  window.dispatchEvent(new CustomEvent("yupin:cart", {
-    detail: rows.reduce((total, row) => total + row.quantity, 0),
-  }));
-}
-
-function addToCart(item: Item, quantity = 1) {
-  const rows = readCart();
-  const existing = rows.find(row => row.id === item.id);
-  if (existing) {
-    existing.quantity = Math.min(999, existing.quantity + quantity);
-  } else {
-    rows.push({id: item.id, name: item.name, quantity, price: item.price, thumbnail: item.thumbnail});
-  }
-  try {
-    writeCart(rows);
-    return "Добавлено в корзину";
-  } catch {
-    return "Корзина недоступна. Разрешите локальное хранение в браузере.";
-  }
-}
-
-function Icon({name}: {name: keyof typeof iconPaths}) {
-  return <svg className="ico" aria-hidden="true" viewBox="0 0 24 24"><path d={iconPaths[name]}/></svg>;
-}
-
 function Image({url, alt, eager = false}: {url?: string; alt: string; eager?: boolean}) {
   if (!url || !/^\/media\/[\da-f-]{36}\/(?:full|thumb)\/?$/i.test(url)) {
     return <span className="photo-none">Фото появится позже</span>;
@@ -136,7 +89,7 @@ function Image({url, alt, eager = false}: {url?: string; alt: string; eager?: bo
 }
 
 function Back({children}: {children: ReactNode}) {
-  return <a className="back" href="/#catalog"><Icon name="back"/>{children}</a>;
+  return <a className="back" href="/#catalog"><ArrowLeft className="ico" aria-hidden="true"/>{children}</a>;
 }
 
 function Empty({heading, description, link}: {heading: string; description: string; link?: string}) {
@@ -155,7 +108,7 @@ function PublicLoad({error, retry}: {error: string; retry: () => void}) {
   </section></>;
 }
 
-function ProductCard({item, onAdd}: {item: Item; onAdd: (item: Item) => void}) {
+function ProductCard({item, quantity, onError}: {item: Item; quantity: number; onError: (error: string) => void}) {
   const path = `/product/${item.id}/`;
   return <article className="product-card">
     <a className="card-image" href={path} aria-label={item.name}><Image url={item.thumbnail} alt={item.name}/></a>
@@ -163,14 +116,16 @@ function ProductCard({item, onAdd}: {item: Item; onAdd: (item: Item) => void}) {
       <div><a className="card-name" href={path}>{item.name}</a>
         <p className="card-summary">{item.category || item.description}</p><p className="card-price">{money.format(item.price)}</p>
       </div>
-      <button className="icon-btn" type="button" aria-label={`В корзину: ${item.name}`} onClick={() => onAdd(item)}><Icon name="add"/></button>
     </div>
+    <PurchaseControl item={item} quantity={quantity} onError={onError}/>
   </article>;
 }
 
 function Catalog({searchQuery}: {searchQuery: string}) {
   const search = new URLSearchParams(searchQuery);
   const [toast, setToast] = useState("");
+  const items = useCart();
+  const quantities = new Map(items?.map(item => [item.id, item.quantity]));
   const term = search.get("q") ?? "";
   const category = search.get("category");
   const showLanding = !term && !category && !search.has("page");
@@ -179,7 +134,7 @@ function Catalog({searchQuery}: {searchQuery: string}) {
   if (category) query.set("category", category);
   const {data, error, retry} = usePublicLoad<CatalogPage>(showLanding ? null : `/api/products?${query}`);
 
-  usePageTitle("Магазин вещей для дома");
+  usePageTitle("Товары из Китая");
   useEffect(() => {
     if (data && location.hash === "#catalog") document.getElementById("catalog")?.scrollIntoView();
   }, [data]);
@@ -196,48 +151,48 @@ function Catalog({searchQuery}: {searchQuery: string}) {
   }
   return <>
     {showLanding && <HeroCarousel/>}
-    <section id="catalog" className="catalog scroll-mt-20">
+    <section id="catalog" className={showLanding ? "wrap catalog" : "catalog"}>
       {showLanding ? <>
         <div className="section-head category-cards-heading">
           <div><h2 className="section-title">Каталог</h2></div>
           <form action="/#catalog" role="search" className="search">
             <input type="search" name="q" placeholder="Поиск по товарам" aria-label="Поиск по товарам"/>
-            <button aria-label="Найти товары"><Icon name="search"/></button>
+            <button aria-label="Найти товары"><Search className="ico" aria-hidden="true"/></button>
           </form>
         </div>
         <div className="category-cards">
-          {[
-            {name: "Для дома", image: "/catalog/table-lamp.webp"},
-            {name: "Для кухни", image: "/catalog/wooden-rolling-pin.webp"},
-          ].map(item => <a key={item.name} className="category-card" href={`/?${new URLSearchParams({category: item.name})}#catalog`}>
-            <img src={item.image} alt="" loading="lazy"/>
+          {Object.entries(collections).map(([name, image]) => <a key={name} className="category-card" href={`/?${new URLSearchParams({category: name})}#catalog`}>
+            <img src={image} alt="" loading="lazy"/>
             <span className="category-card-copy">
-              <strong>{item.name}</strong><span className="category-card-action">Смотреть <Icon name="arrow"/></span>
+              <strong>{name}</strong><ArrowUpRight className="ico" aria-hidden="true"/>
             </span>
           </a>)}
         </div>
-        <div className="category-all"><a className="btn secondary" href="/?page=1#catalog">Все товары <Icon name="arrow"/></a></div>
+        <div className="category-all">
+          <a className="btn" href="/?page=1#catalog">Все товары <ArrowRight className="ico" aria-hidden="true"/></a>
+          <a className="btn secondary" href="/?category=Для+кухни#catalog">Для кухни</a>
+        </div>
       </> : data ? <>
       <div className="page-head section-head">
         <div><h2 className="section-title">Каталог</h2><span className="small" aria-label="Найдено товаров">{data.total}</span></div>
         <form action="/#catalog" role="search" className="search">
           <input type="search" name="q" defaultValue={term} placeholder="Поиск по товарам" aria-label="Поиск по товарам"/>
           {category && <input type="hidden" name="category" value={category}/>}
-          <button aria-label="Найти товары"><Icon name="search"/></button>
+          <button aria-label="Найти товары"><Search className="ico" aria-hidden="true"/></button>
         </form>
       </div>
       <nav className="category-nav" aria-label="Категории товаров">
-        {[["","Все товары"],["Для дома","Для дома"],["Для кухни","Для кухни"]].map(([value,label])=>{
+        {["", ...Object.keys(collections), "Для кухни"].map(value => {
           const filters=new URLSearchParams();
           if(term)filters.set("q",term);
           if(value)filters.set("category",value);
           else filters.set("page","1");
           return <a key={value} className="category-link" aria-current={(category??"")===value?"page":undefined}
-            href={`/${filters.size?"?"+filters:""}#catalog`}>{label}</a>;
+            href={`/${filters.size?"?"+filters:""}#catalog`}>{value || "Все товары"}</a>;
         })}
       </nav>
       {data.items.length ? <div className="product-grid">
-        {data.items.map(item => <ProductCard key={item.id} item={item} onAdd={product => setToast(addToCart(product))}/>)}
+        {data.items.map(item => <ProductCard key={item.id} item={item} quantity={quantities.get(item.id) ?? 0} onError={setToast}/>)}
       </div> : <Empty heading={term ? "Товары не найдены" : "Витрина пока пуста"}
         description={term ? "Попробуйте другое название или посмотрите весь каталог." : "Опубликованные товары появятся здесь."}
         link={term || category ? "Весь каталог" : undefined}/>}
@@ -252,19 +207,65 @@ function Catalog({searchQuery}: {searchQuery: string}) {
   </>;
 }
 
-function Stepper({name, quantity, change, disabled}: {
-  name: string; quantity: number; change: (quantity: number) => void; disabled?: boolean;
+function Stepper({name, quantity, change, disabled, increaseRef}: {
+  name: string; quantity: number; change: (quantity: number) => void; disabled?: boolean; increaseRef?: Ref<HTMLButtonElement>;
 }) {
-  return <div className="stepper" aria-label={`Количество: ${name}`}>
-    <button type="button" aria-label="Уменьшить количество" disabled={disabled || quantity === 1} onClick={() => change(quantity - 1)}>−</button>
+  return <div className="stepper" role="group" aria-label={`Количество: ${name}`}>
+    <button type="button" aria-label="Уменьшить количество" disabled={disabled || quantity === 1} onClick={() => change(quantity - 1)}><Minus className="ico" aria-hidden="true"/></button>
     <output>{quantity}</output>
-    <button type="button" aria-label="Увеличить количество" disabled={disabled || quantity === 999} onClick={() => change(quantity + 1)}>+</button>
+    <button ref={increaseRef} type="button" aria-label="Увеличить количество" disabled={disabled || quantity === cartLimit} onClick={() => change(quantity + 1)}><Plus className="ico" aria-hidden="true"/></button>
+  </div>;
+}
+
+function PurchaseControl({item, quantity, onError}: {item: Item; quantity: number; onError: (error: string) => void}) {
+  const focusAfterUpdate = useRef(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const increaseButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!focusAfterUpdate.current) return;
+    focusAfterUpdate.current = false;
+    (quantity ? increaseButton : addButton).current?.focus();
+  }, [quantity]);
+
+  function adjust(delta: number | null) {
+    const rows = readCart();
+    const existing = rows.find(row => row.id === item.id);
+    const next = Math.min(cartLimit, Math.max(1, (existing?.quantity ?? 0) + (delta ?? 0)));
+    try {
+      if (delta === null) {
+        focusAfterUpdate.current = true;
+        writeCart(rows.filter(row => row.id !== item.id));
+      } else if (existing) {
+        existing.quantity = next;
+        writeCart(rows);
+      } else {
+        focusAfterUpdate.current = true;
+        writeCart([...rows, {id: item.id, name: item.name, quantity: next, price: item.price, thumbnail: item.thumbnail}]);
+      }
+      onError("");
+    } catch {
+      focusAfterUpdate.current = false;
+      onError("Корзина недоступна. Разрешите локальное хранение в браузере.");
+    }
+  }
+
+  return <div className="purchase-control">
+    {quantity ? <>
+      <Stepper name={item.name} quantity={quantity} change={value => adjust(value - quantity)} increaseRef={increaseButton}/>
+      <button className="remove-from-cart" type="button" aria-label={`Убрать из корзины: ${item.name}`} onClick={() => adjust(null)}>
+        <Trash2 className="ico" aria-hidden="true"/>
+      </button>
+    </> : <button ref={addButton} className="btn" type="button" aria-label={`В корзину: ${item.name}`} onClick={() => adjust(1)}>
+      <ShoppingBag className="ico" aria-hidden="true"/>В корзину
+    </button>}
   </div>;
 }
 
 function Product({id}: {id: string}) {
   const {data: item, error, retry} = usePublicLoad<Item>(`/api/products/${encodeURIComponent(id)}`);
-  const [index, setIndex] = useState(0), [quantity, setQuantity] = useState(1), [toast, setToast] = useState("");
+  const [index, setIndex] = useState(0), [toast, setToast] = useState("");
+  const quantity = useCart()?.find(row => row.id === item?.id)?.quantity ?? 0;
   usePageTitle(item?.name ?? "Карточка товара");
   useEffect(() => {
     if (!toast) return;
@@ -289,9 +290,7 @@ function Product({id}: {id: string}) {
         <p className="sku">Артикул {item.sku}</p>
         <h1 className="display">{item.name}</h1>
         <p className="price-large">{money.format(item.price)}</p><p className="description">{item.description}</p>
-        <div className="actions"><Stepper name={item.name} quantity={quantity} change={setQuantity}/>
-          <button className="btn" id="buy" type="button" onClick={() => setToast(addToCart(item, quantity))}>В корзину <Icon name="add"/></button>
-        </div>
+        <PurchaseControl item={item} quantity={quantity} onError={setToast}/>
         <a className="text-btn justify-self-start" href="/cart/">Перейти в корзину</a>
       </div>
     </article>
@@ -320,7 +319,7 @@ function readDraft(): Draft {
 }
 
 function Cart() {
-  const [items, setItems] = useState<CartItem[] | null>(null);
+  const items = useCart();
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -332,20 +331,7 @@ function Cart() {
   const total = items?.reduce((sum, item) => sum + item.price * item.quantity, 0) ?? 0;
   usePageTitle("Корзина");
 
-  useEffect(() => {
-    const sync = () => setItems(readCart());
-    sync();
-    setDraft(readDraft());
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === cartKey || event.key === null) sync();
-    };
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("pageshow", sync);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("pageshow", sync);
-    };
-  }, []);
+  useEffect(() => setDraft(readDraft()), []);
 
   useEffect(() => {
     if (error) errorBox.current?.focus();
@@ -359,7 +345,6 @@ function Cart() {
 
   function updateItems(updated: CartItem[]) {
     writeCart(updated);
-    setItems(updated);
   }
 
   function adjust(id: number, quantity: number | null) {
@@ -459,7 +444,7 @@ function Cart() {
         <div className="total-row">Итого <output id="cart-total">{money.format(total)}</output></div>
         {error && <p id="form-error" className="error" role="alert" tabIndex={-1} ref={errorBox}>{error}</p>}
         <button className="btn" type="submit" disabled={submitting}>{submitting ? "Отправляем…" : reconfirm ?
-          `Подтвердить ${money.format(total)}` : <>Оформить заказ <Icon name="arrow"/></>}</button>
+          `Подтвердить ${money.format(total)}` : <>Оформить заказ <ArrowRight className="ico" aria-hidden="true"/></>}</button>
       </form>
     </div> : <Empty heading="Ваша корзина пока пуста" description="Добавьте товары из каталога, чтобы оформить заказ." link="Перейти в каталог"/>}
   </>;

@@ -1,5 +1,6 @@
 "use client";
 
+import {ArrowLeft, Search} from "lucide-react";
 import {useState,type FormEvent,type ReactNode} from "react";
 import {api,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
 
@@ -36,7 +37,7 @@ function ProductList(){
     <div className="panel stack">
       <form action={productsPath} role="search" className="search">
         <input name="q" type="search" aria-label="Поиск по товарам" placeholder="Поиск по товарам" defaultValue={search}/>
-        <button aria-label="Найти товары"><svg viewBox="0 0 24 24" className="ico" aria-hidden><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+        <button aria-label="Найти товары"><Search className="ico" aria-hidden="true"/></button>
       </form>
       {data.items.length?
         <div className="list">{data.items.map(item=>{
@@ -104,7 +105,7 @@ function ProductEditor({product}:{product?:Product}){
   }
 
   return <>
-    <a className="back" href={productsPath}>← К товарам</a>
+    <a className="back" href={productsPath}><ArrowLeft className="ico" aria-hidden="true"/>К товарам</a>
     <div className="page-head"><h1 className="page-title">{product?"Изменить товар":"Новый товар"}</h1></div>
     <form id="product-form" className="checkout-layout" onSubmit={submit}>
       <div className="panel stack">

@@ -1,5 +1,6 @@
 "use client";
 
+import {ArrowLeft} from "lucide-react";
 import {type FormEvent,useEffect,useState} from "react";
 import type {Line,Message,OrderStatus,SourceMessage} from "@/lib/orders";
 import {api,contacts,date,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
@@ -84,7 +85,7 @@ export function OrderDetail({value,staff}:{value:string;staff:boolean}){
   },[staff]);
   const next=data&&({"Новый":"В работе","В работе":"Выполнен"} as Partial<Record<OrderStatus,OrderStatus>>)[data.status];
   return <>
-    <a className="back" href={staff?"/buyer/orders/":"/#catalog"}>← {staff?"К заказам":"В каталог"}</a>
+    <a className="back" href={staff?"/buyer/orders/":"/#catalog"}><ArrowLeft className="ico" aria-hidden="true"/>{staff?"К заказам":"В каталог"}</a>
     <div className="page-head"><h1 className="page-title">{staff&&data?`Заказ № ${data.number}`:fresh?"Заказ оформлен":"Отслеживание заказа"}</h1>{staff&&data&&<Status value={data.status}/>}</div>
     <ErrorBox error={error}/>
     {!data&&!error&&<p className="loading" role="status">Загружаем заказ…</p>}

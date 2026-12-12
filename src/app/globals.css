@@ -61,7 +61,6 @@ main{flex:1}
 .card-info{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;margin-top:12px}
 .card-name{font-size:clamp(16px,1.3vw,21px);line-height:1.25;font-weight:600;letter-spacing:-.025em}
 .card-price{font-size:1rem;font-weight:550;font-variant-numeric:tabular-nums}
-.card-info .icon-btn{flex:none}
 .card-summary{color:var(--muted);font-size:.85rem;line-height:1.45;margin:6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .btn,.icon-btn,.page-link{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;line-height:1.25;padding:10px 20px;border-radius:999px;background:var(--action);color:white;border:1px solid transparent;font-size:.9rem;font-weight:600;text-align:center}
 .btn:hover,.icon-btn:hover{background:#41403a}
@@ -165,16 +164,13 @@ table .list-title{font-size:.94rem}
 }
 @media(max-width:670px){
   .wrap{width:calc(100% - 28px)}
-  .header-inner{min-height:62px;display:flex;gap:12px}
   .brand{font-size:29px;gap:7px}
   .brand-mark{width:24px;height:24px}
-  .site-nav .desktop-category{display:none}
   .cart-link{margin-left:auto}
   .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 12px}
   .card-info{gap:4px}
   .card-name{font-size:16px}
   .card-price{font-size:.9rem}
-  .card-info .icon-btn{width:36px;height:36px}
   .section-head,.page-head{align-items:flex-start;margin-bottom:16px}
   .section-head .search{width:100%}
   .search input:not([type=checkbox]){max-width:none}
@@ -198,7 +194,7 @@ table .list-title{font-size:.94rem}
   .account-entry-image{display:none}
 }
 @media(max-width:350px){
-  .header-inner{gap:8px}
+  .header-inner{column-gap:8px}
   .brand{font-size:26px}
   .cart-link{gap:6px}
   .category-link{padding-inline:12px}
@@ -208,3 +204,18 @@ table .list-title{font-size:.94rem}
 .message-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .message-buyer{background:var(--soft)}
 .message-customer{background:var(--paper);border:1px solid var(--line)}
+
+.purchase-control {display:flex; align-items:center; gap:6px; margin-top:9px}
+.purchase-control .btn {white-space:nowrap}
+.product-card .purchase-control {margin-top:auto; padding-top:12px}
+.product-card .purchase-control .btn {min-height:44px; padding-inline:clamp(10px, 1.5vw, 17px)}
+.stepper {border-radius:8px; overflow:visible}
+.stepper button,.remove-from-cart {display:inline-grid; place-items:center; width:44px; height:44px; border-radius:7px}
+.stepper button:disabled {cursor:default}
+.stepper output {font-variant-numeric:tabular-nums}
+.remove-from-cart:hover {background:var(--soft)}
+@media (max-width:380px) {
+  .product-card .purchase-control {gap:2px}
+  .product-card .stepper button,.product-card .remove-from-cart {width:36px}
+  .product-card .stepper output {min-width:22px}
+}
