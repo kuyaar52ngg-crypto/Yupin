@@ -175,3 +175,51 @@ test("successful customer login cannot reset the buyer login throttle",async()=>
   assert.equal((await browser.request("login",{username:"customer.1",password:customerPassword})).status,200);
   assert.equal((await browser.request("login",{username:" buyer ",password:buyerPassword})).status,429);
 });
+
+test("Supabase OTP is opt-in, binds one verified identity and cannot elevate roles",async t=>{
+  const browser=new BrowserSession();
+  const email="owner@example.org";
+  const login={email,mode:"login",role:"superadmin"};
+  const link={email,mode:"link",password:customerPassword,code:"123456"};
+  const subject=randomUUID(), second=randomUUID();
+  const before={...process.env};
+  t.after(()=>{process.env=before;});
+  process.env.YUPIN_EMAIL_LOGIN="0";
+  assert.equal((await browser.request("email",login)).status,404);
+  process.env.YUPIN_EMAIL_LOGIN="1";
+  process.env.SUPABASE_URL="https://example.invalid";
+  process.env.SUPABASE_PUBLISHABLE_KEY="test";
+  t.mock.method(globalThis,"fetch",async (url:string,init:RequestInit)=>{
+    const body=JSON.parse(String(init.body));
+    if(url.endsWith("/otp"))return Response.json({});
+    assert.equal(body.type,"email");
+    if(body.token!=="123456")return Response.json({},{status:403});
+    return Response.json({access_token:"mock",user:{id:body.email===email?subject:second,email:body.email,
+      email_confirmed_at:new Date().toISOString(),user_metadata:{role:"superadmin"}}});
+  });
+  assert.equal((await browser.request("email",link)).status,403);
+  assert.equal((await browser.request("register",{username:"otp.owner",password:customerPassword})).status,201);
+  assert.equal((await browser.request("email",{...link,password:"wrong"})).status,401);
+  assert.equal((await browser.request("email",link)).status,200);
+  const other=new BrowserSession();
+  assert.equal((await other.request("register",{username:"otp.other",password:customerPassword})).status,201);
+  assert.equal((await other.request("email",link)).status,409);
+  await browser.request("logout",{});
+  assert.equal((await browser.request("email",login)).status,200);
+  assert.equal((await browser.request("email",{...login,code:"000000"})).status,401);
+  const signed=await browser.request("email",{...login,code:"123456"});
+  assert.deepEqual(await signed.json(),{authenticated:true,role:"customer"});
+  const {session}=await import("../src/lib/auth");
+  const viewer=await session(new Request(base,{headers:{cookie:browser.cookieHeader()}}));
+  assert.equal(viewer?.username,"otp.owner");
+  assert.equal((await browser.request("buyer/orders")).status,403);
+  const fresh=new BrowserSession();
+  const first={...login,email:"new@example.org",code:"123456"};
+  assert.equal((await fresh.request("email",first)).status,200);
+  const identity=()=>session(new Request(base,{headers:{cookie:fresh.cookieHeader()}}));
+  const created=await identity();
+  assert.equal(created?.role,"customer");
+  await fresh.request("logout",{});
+  await fresh.request("email",first);
+  assert.deepEqual(await identity(),created);
+});

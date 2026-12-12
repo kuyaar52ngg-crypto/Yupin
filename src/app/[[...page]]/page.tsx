@@ -1,3 +1,4 @@
+import {emailEnabled,linkedCustomer} from "@/lib/email-auth";
 import {homeState} from "@/lib/storefront";
 import {Team} from "../team";
 import {Builder,Preview} from "../builder";
@@ -34,10 +35,10 @@ export default async function ShopPage({params,searchParams}:PageProps){
     if(viewer && viewer.role!=="customer") redirect("/buyer/");
     if(section==="account"){
       if(!viewer) redirect("/login/");
-      return <Shell home={home}><CustomerAccount username={viewer.username} page={typeof query.page==="string"?query.page:"1"} requestPage={typeof query.requests_page==="string"?query.requests_page:"1"}/></Shell>;
+      return <Shell home={home}><CustomerAccount canLink={emailEnabled()&&!await linkedCustomer(viewer.id)} username={viewer.username.startsWith("email:")?"Вход по почте":viewer.username} page={typeof query.page==="string"?query.page:"1"} requestPage={typeof query.requests_page==="string"?query.requests_page:"1"}/></Shell>;
     }
     if(viewer)redirect("/account/");
-    return <Shell home={home}><SignIn registration={section==="register"}/></Shell>;
+    return <Shell home={home}><SignIn emailEnabled={emailEnabled()} registration={section==="register"}/></Shell>;
   }
   if(section==="buyer"){
     const viewer=await session(new Request("http://localhost",{headers:await headers()}));

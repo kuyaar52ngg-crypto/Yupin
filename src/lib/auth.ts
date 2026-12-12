@@ -1,3 +1,4 @@
+import {emailChallenge,emailEnabled,linkedCustomer} from "./email-auth";
 import {createHash,pbkdf2,randomBytes,scrypt,scryptSync,timingSafeEqual} from "node:crypto";
 import {promisify} from "node:util";
 import {one, now, store, type DB} from "./db";
@@ -183,4 +184,47 @@ export async function logout(request:Request) {
   const {transaction}=await store();
   await transaction(tx=>revoke(tx,request));
   return clearCookies(request);
+}
+
+export async function emailAccess(request:Request,data:Input){
+  if(!emailEnabled()) throw new Problem("Вход по почте отключён.",404);
+  const linking=data.mode==="link";
+  if(!linking&&data.mode!=="login") throw new Problem("Укажите способ входа.");
+  const viewer=await session(request);
+  if(linking?viewer?.role!=="customer":!!viewer) throw new Problem("Сессия изменилась. Обновите страницу.",403);
+  const current=viewer?.role==="customer"?viewer:null;
+  const email=typeof data.email==="string"?data.email.trim().toLowerCase():"";
+  const checking=data.code!==undefined;
+  limit(request,checking?"otp-check":"otp-send",checking?12:5);
+  if(current){
+    if(await linkedCustomer(current.id)) throw new Problem("Почта уже подключена.",409);
+    if(checking){
+      const {db}=await store();
+      const customer=await one<Customer>(db,"SELECT password FROM customers WHERE id=?",current.id);
+      if(!customer||typeof data.password!=="string"||data.password.length>128||!await matches(data.password,customer.password))
+        throw new Problem("Проверьте пароль аккаунта.",401);
+    }
+  }
+  const subject=await emailChallenge(email,checking?String(data.code):undefined);
+  if(!subject)return null;
+  const {transaction}=await store();
+  return transaction(async tx=>{
+    let account=await one<Pick<Customer,"id"|"username">>(tx,"SELECT c.id,c.username FROM customers c JOIN customer_identities i ON i.customer_id=c.id WHERE i.subject=?",subject);
+    const needsLink=!account;
+    if(current){
+      const active=await one(tx,"SELECT digest FROM customer_sessions WHERE digest=? AND customer_id=? AND expires>?",digest(cookie(request,customerCookie)),current.id,now());
+      if(!active) throw new Problem("Войдите заново.",401);
+      if(account||await one(tx,"SELECT customer_id FROM customer_identities WHERE customer_id=?",current.id))
+        throw new Problem("Почта или аккаунт уже привязаны.",409);
+      account=current;
+    }
+    if(!account){
+      account=await one<Pick<Customer,"id"|"username">>(tx,"INSERT INTO customers(username,password) VALUES(?,?) RETURNING id,username","email:"+secret(),"!");
+      if(!account) throw new Problem("Не удалось создать аккаунт.",500);
+    }
+    if(needsLink){
+      await tx.run("INSERT INTO customer_identities(subject,customer_id) VALUES(?,?)",subject,account.id);
+    }
+    return issue(tx,request,{role:"customer",id:account.id,username:account.username});
+  });
 }

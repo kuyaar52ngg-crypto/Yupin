@@ -1,5 +1,6 @@
 "use client";
 
+import {EmailEntry} from "./email-entry";
 import {ArrowLeft} from "lucide-react";
 import {type FormEvent,useState} from "react";
 import {api,date,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
@@ -8,7 +9,8 @@ import {RequestsList} from "./shop-requests";
 
 const loginHelp="3–32 символа: латинские буквы, цифры, точка, дефис или подчёркивание. Первый символ — буква или цифра.";
 
-export function SignIn({registration=false}:{registration?:boolean}){
+export function SignIn({registration=false,emailEnabled=false}:{registration?:boolean;emailEnabled?:boolean}){
+  const [byEmail,setByEmail]=useState(false);
   const [fault,setFault]=useState("");
   const [busy,setBusy]=useState(false);
   const [visible,setVisible]=useState(false);
@@ -24,7 +26,8 @@ export function SignIn({registration=false}:{registration?:boolean}){
   return <section className="account-entry">
     <div className="account-entry-main">
       <a className="back" href="/"><ArrowLeft size={16} aria-hidden="true"/> В магазин</a>
-      <h1 className="page-title">{registration?"Создать аккаунт":"Вход в Yupin"}</h1>
+      <h1 className="page-title">{byEmail?"Вход по почте":registration?"Создать аккаунт":"Вход в Yupin"}</h1>
+      {byEmail?<EmailEntry/>:<>
       <p className="subtle">{registration?"В аккаунте будут заказы, оформленные после входа.":"Введите логин и пароль от аккаунта покупателя или сотрудника."}</p>
       <form className="stack" onSubmit={submit}>
         <label className="field">
@@ -49,7 +52,8 @@ export function SignIn({registration=false}:{registration?:boolean}){
         {registration&&<p className="small">От 8 символов.</p>}
         <ErrorBox error={fault}/>
         <button className="btn" disabled={busy}>{busy?"Подождите…":registration?"Зарегистрироваться":"Войти"}</button>
-      </form>
+      </form></>}
+      {emailEnabled&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{setFault("");setByEmail(!byEmail);}}>{byEmail?"Вернуться к паролю":"Получить код на почту"}</button>}
       <p className="small">{registration?"Уже есть аккаунт?":"Впервые в Yupin?"}{" "}
         <a className="text-btn" href={registration?"/login/":"/register/"}>{registration?"Войти":"Создать аккаунт"}</a>
       </p>
@@ -65,7 +69,7 @@ interface CustomerOrders {
   page:number;
   pages:number;
 }
-export function CustomerAccount({username,page,requestPage}:{username:string;page:string;requestPage:string}){
+export function CustomerAccount({username,page,requestPage,canLink}:{canLink?:boolean;username:string;page:string;requestPage:string}){
   const orders=useLoad<CustomerOrders>("/api/account/orders?page="+encodeURIComponent(page));
   const [fault,setFault]=useState("");
   const [busy,setBusy]=useState(false);
@@ -76,6 +80,7 @@ export function CustomerAccount({username,page,requestPage}:{username:string;pag
   }
   return <>
     <div className="page-head"><div className="stack gap-2"><h1 className="page-title">Мои заказы</h1><p className="subtle">{username}</p></div><button className="btn secondary" onClick={signOut} disabled={busy}>Выйти</button></div>
+    {canLink&&<details className="panel max-w-md"><summary className="cursor-pointer font-semibold">Привязать почту</summary><div className="mt-4"><EmailEntry link/></div></details>}
     <ErrorBox error={fault||orders.error}/>
     {!orders.data&&!orders.error&&<p className="loading" role="status">Загружаем заказы…</p>}
     {orders.data&&(orders.data.items.length?

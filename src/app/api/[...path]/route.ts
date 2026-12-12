@@ -1,6 +1,6 @@
 import {homeState,saveHome,homeImage,addHomeImage} from "@/lib/storefront";
 import {employees} from "@/lib/employees";
-import {requireStaff,staffOwner,checkoutCookie,ensureOrigin,login,logout,register,session} from "@/lib/auth";
+import {requireStaff,staffOwner,checkoutCookie,ensureOrigin,emailAccess,login,logout,register,session} from "@/lib/auth";
 import {browse,saveProduct,upload} from "@/lib/catalog";
 import {categoryNames,createCategory} from "@/lib/categories";
 import {parseChat} from "@/lib/chat";
@@ -32,6 +32,10 @@ async function handle(request:Request, context:Route) {
     if(route==="session"&&!post){
       const viewer=await session(request);
       return output({authenticated:!!viewer,role:viewer?.role??null},200,checkoutCookie(request).header);
+    }
+    if(route==="email"&&post){
+      const result=await emailAccess(request,await json(request));
+      return result?output({authenticated:true,role:result.role},200,result.cookies):output({sent:true});
     }
     if((route==="login"||route==="register")&&post){
       const action=route==="login"?login:register;

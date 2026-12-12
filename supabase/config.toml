@@ -1,0 +1,12 @@
+project_id = "yupin"
+[auth]
+site_url = "https://yupin-tan.vercel.app"
+[auth.email]
+otp_length = 6
+otp_expiry = 600
+[auth.email.template.magic_link]
+subject = "Код для входа в Yupin"
+content_path = "./supabase/code.html"
+[auth.email.template.confirmation]
+subject = "Код для регистрации в Yupin"
+content_path = "./supabase/code.html"
