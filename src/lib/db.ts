@@ -17,7 +17,7 @@ const schema = [
   "CREATE TABLE IF NOT EXISTS storefront_images (id TEXT PRIMARY KEY, image BINARY NOT NULL)",
   "CREATE TABLE IF NOT EXISTS categories (name TEXT PRIMARY KEY)",
   "CREATE TABLE IF NOT EXISTS products (id IDENTITY, sku TEXT NOT NULL UNIQUE, name TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>0), description TEXT NOT NULL, category TEXT NOT NULL DEFAULT '', published INTEGER NOT NULL DEFAULT 0, version TEXT NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, product_id INTEGER REFERENCES products(id) ON DELETE CASCADE, owner TEXT, position INTEGER NOT NULL, full BINARY NOT NULL, thumb BINARY NOT NULL, created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, product_id INTEGER REFERENCES products(id) ON DELETE CASCADE, owner TEXT, position INTEGER NOT NULL, \"full\" BINARY NOT NULL, thumb BINARY NOT NULL, created_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS photos_product ON photos(product_id,position)",
   "CREATE TABLE IF NOT EXISTS orders (id IDENTITY, token TEXT NOT NULL UNIQUE, request_id TEXT NOT NULL UNIQUE, fingerprint TEXT NOT NULL, name TEXT NOT NULL, contact_type TEXT NOT NULL, contact TEXT NOT NULL, total BIGINT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, items TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS orders_status ON orders(status)",
@@ -57,7 +57,15 @@ function pgAPI(connection: Pool | PoolClient): DB {
 }
 async function open(): Promise<Store> {
   if (process.env.DATABASE_URL) {
-    const pool = new Pool({connectionString:process.env.DATABASE_URL, max:4});
+    let connectionString = process.env.DATABASE_URL;
+    const ca = process.env.DATABASE_CA;
+    if (ca) {
+      // pg replaces the entire ssl object when the URL specifies SSL options.
+      const url = new URL(connectionString);
+      for (const key of ["sslmode", "ssl", "sslrootcert", "sslkey", "sslcert"]) url.searchParams.delete(key);
+      connectionString = url.href;
+    }
+    const pool = new Pool({connectionString, max:4, ...(ca ? {ssl:{ca, rejectUnauthorized:true}} : {})});
     const client = await pool.connect();
     try {
       await client.query("BEGIN");

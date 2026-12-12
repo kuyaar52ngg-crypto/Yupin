@@ -4,7 +4,7 @@ import {one,store} from "../src/lib/db";
 
 const definitions=[
   {from:"shop_product",to:"products",source:"id,sku,name,price,description,category,published,updated_at",target:"id,sku,name,price,description,category,published,version"},
-  {from:"shop_photo",to:"photos",source:"id,product_id,owner_id,position,full,thumb,created_at",target:"id,product_id,owner,position,full,thumb,created_at"},
+  {from:"shop_photo",to:"photos",source:"id,product_id,owner_id,position,full,thumb,created_at",target:"id,product_id,owner,position,\"full\",thumb,created_at"},
   {from:"shop_order",to:"orders",source:"id,token,request_id,session_fingerprint,name,contact_type,contact,total,status,created_at,items",target:"id,token,request_id,fingerprint,name,contact_type,contact,total,status,created_at,items"},
 ] as const;
 function oldUUID(value:string) {return /^[\da-f]{32}$/i.test(value)?value.replace(/^(........)(....)(....)(....)(............)$/,"$1-$2-$3-$4-$5"):value;}

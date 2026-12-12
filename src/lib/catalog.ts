@@ -19,7 +19,7 @@ export async function normalize(buffer:Buffer) {
 
 export async function insertPhoto(db:DB, buffer:{full:Buffer;thumb:Buffer}, owner:string|null, product:number|null=null, position=0) {
   const id = randomUUID();
-  await db.run("INSERT INTO photos(id,product_id,owner,position,full,thumb,created_at) VALUES(?,?,?,?,?,?,?)",id,product,owner,position,buffer.full,buffer.thumb,now());
+  await db.run("INSERT INTO photos(id,product_id,owner,position,\"full\",thumb,created_at) VALUES(?,?,?,?,?,?,?)",id,product,owner,position,buffer.full,buffer.thumb,now());
   return photo(id);
 }
 export async function upload(buffer:Buffer, owner:string) {
@@ -33,7 +33,7 @@ export async function upload(buffer:Buffer, owner:string) {
 export async function getMedia(id:string, variant:string, staff:boolean) {
   if (!["thumb","full"].includes(variant) || !/^[\da-f-]{36}$/i.test(id)) throw new Problem("Изображение не найдено.",404);
   const {db}=await store();
-  const row=await one<{image:Uint8Array}>(db,`SELECT photos.${variant} AS image FROM photos LEFT JOIN products ON products.id=photos.product_id WHERE photos.id=?${staff?"":" AND products.published=1"}`,id);
+  const row=await one<{image:Uint8Array}>(db,`SELECT photos."${variant}" AS image FROM photos LEFT JOIN products ON products.id=photos.product_id WHERE photos.id=?${staff?"":" AND products.published=1"}`,id);
   if (!row) throw new Problem("Изображение не найдено.",404);
   return row.image;
 }

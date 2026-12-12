@@ -54,6 +54,10 @@ Yupin работает на Next.js, TypeScript и Tailwind CSS. Нужны Node
 
 ## Подготовка к Vercel
 
-В проекте Vercel выберите Next.js и Node.js 24. Настройте `DATABASE_URL` с постоянной PostgreSQL и `BUYER_PASSWORD`. Если логин отличается от `buyer`, задайте `BUYER_USERNAME`. [Версии Node.js на Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+В проекте Vercel выберите Next.js и Node.js 24. Настройте `DATABASE_URL` с постоянной PostgreSQL, `BUYER_PASSWORD` и `SUPERADMIN_PASSWORD`. Если логин отличается от `buyer`, задайте `BUYER_USERNAME`. [Версии Node.js на Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+
+Для Supabase скопируйте строку подключения пула транзакций из `POSTGRES_URL` в секрет `DATABASE_URL`. В `DATABASE_CA` сохраните полный текст [корневого сертификата Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) в формате PEM с переводами строк. При смене пароля базы обновите и `DATABASE_URL`. Подключайте рабочую базу только к Production.
+
+Yupin обращается к таблицам через сервер Next.js. В отдельной базе проекта до загрузки данных закройте доступ ролям `anon` и `authenticated` к схеме public и включите RLS на таблицах магазина без публичных политик. Сохраните этот режим при добавлении таблиц.
 
 Если требуется перенести старую SQLite в пустую PostgreSQL, выполните `pnpm migrate:django /путь/к/shop.sqlite3` в оболочке с заданной `DATABASE_URL`. Для нового демонстрационного каталога используйте `pnpm seed` с той же строкой подключения. Команды создают таблицы при первом обращении.
