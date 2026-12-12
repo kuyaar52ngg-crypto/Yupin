@@ -5,14 +5,24 @@
 
 ## Запуск и проверки
 
-- Локальный запуск — `./start.sh`. Настройка и пятиминутный сценарий защиты описаны в `README.md`.
-- Проверки — `pnpm check`, `pnpm test`, `pnpm build`. Перенос локальной SQLite описан в README.
+- Node.js 24 и pnpm 11.25.0. Установка `pnpm install --frozen-lockfile`, локальный запуск `./start.sh`.
+- Проверки типов, тесты и сборка `pnpm check`, `pnpm test`, `pnpm build`.
+- Отдельный файл тестов `node_modules/.bin/tsx --test tests/market.test.ts`.
+- Настройка, перенос локальной базы и сценарий защиты описаны в `README.md`.
 
 ## Точки входа
 
-- Маршруты Next.js — `src/app`. Каталог, заказы, обсуждение и импорт — `src/lib`.
-- Локальная SQLite и PostgreSQL используют схему в `src/lib/db.ts`.
-- Перенос заказов из переписки и доступ к обсуждению описаны в `docs/adr/0001-nextjs-and-chat-import.md`.
+- Страницы начинаются в `src/app/[[...page]]/page.tsx`, основное API в `src/app/api/[...path]/route.ts`.
+- Заявки и разбор ссылок имеют собственные обработчики в `src/app/api/requests/` и `src/app/api/market/`.
+- Схема обеих баз и транзакции находятся в `src/lib/db.ts`.
+- Потоки данных, границы модулей и особенности доступа описаны в `docs/architecture.md`.
+
+## Окружение
+
+- `DATABASE_URL` включает PostgreSQL и обязателен на Vercel. `YUPIN_SQLITE` задаёт путь локальной SQLite.
+- `BUYER_USERNAME` и `BUYER_PASSWORD` задают вход байера. Без пароля локальный скрипт создаёт `.local/buyer-password`.
+- `PORT` меняет порт `./start.sh`.
+- `ONEBOUND_API_KEY`, `ONEBOUND_API_SECRET` и `ONEBOUND_MAX_CALLS` вместе включают API карточек с общим накопительным лимитом. `OPENROUTER_API_KEY` включает перевод и разбор скриншота. Подробности в `docs/marketplaces.md`.
 
 ## Как здесь работает Autopilot
 

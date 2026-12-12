@@ -8,3 +8,13 @@ Next.js 16, TypeScript, Tailwind 4, Node 24, pnpm 11.25.0 install --frozen-lockf
 - «На хостинге Vercel. Но сейчас локально» (G01).
 - Покупатель оставляет имя и один контакт на выбор. Заказ можно отслеживать по личной ссылке, контакт виден байеру (G04, G05).
 - Excel сначала показывает предпросмотр. Новые товары скрыты, существующие сохраняют видимость (G03, G05).
+
+03 также владеет экспортом insertOrder в src/lib/orders.ts и защитой приватных путей в next.config.ts.
+02 Контракт подтвержден, screenshot JPEG/PNG/WebP 2 МиБ. Настройки ONEBOUND_API_KEY, ONEBOUND_API_SECRET, OPENROUTER_API_KEY.
+01 collections Record<string,string>, useCart(): CartItem[]|null, readCart(): CartItem[], writeCart(rows: CartItem[]): void, yupin.cart и yupin:cart. Lucide также на страницах персонала и заказов.
+02 Бюджет ONEBOUND_MAX_CALLS атомарно резервируется в общей базе.
+03 Страницы и API заявок по контракту, подтверждение создаёт заказ через insertOrder.
+04 Новые рубрики создаёт байер, каталог фильтрует по строке категории. Поддерживаются старые записи.
+03 /api/requests, /api/requests/account, /api/requests/buyer[/<id>[/discussion|offer]], /api/requests/<token>[/discussion|confirm]. Подтверждение принимает offer_version.
+04 GET /api/categories → string[], POST /api/buyer/categories {name} → {name}, сохранение товара принимает необязательное category.
+F1 Цена берётся только из API или метаданных карточки.
