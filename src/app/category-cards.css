@@ -8,6 +8,9 @@
 .category-card-copy {position:absolute; z-index:1; inset:auto clamp(12px, 3vw, 38px) clamp(12px, 3vw, 36px); display:flex; align-items:end; justify-content:space-between; gap:8px; color:white}
 .category-card-copy strong {font-size:clamp(24px, 3.3vw, 52px); font-weight:800; letter-spacing:-.05em; line-height:1.03}
 .category-card-copy .ico {width:clamp(20px, 2.3vw, 32px); height:auto}
+.category-text-card {display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; padding:clamp(12px, 3vw, 36px); border:1px solid var(--line); background:#f3f0e9}
+.category-text-card strong {min-width:0; overflow-wrap:anywhere; font-size:clamp(16px, 2.3vw, 28px)}
+.category-text-card .ico {flex:none}
 .category-all {display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:clamp(20px, 4vw, 46px)}
 
 @media (max-width:600px) {

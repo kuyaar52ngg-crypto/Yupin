@@ -8,3 +8,5 @@ export const collections: Record<string, string> = {
   "Спорт": "/collections/sport.webp",
   "Детские товары": "/collections/kids.webp",
 };
+
+export const defaultCategories = [...Object.keys(collections), "Для кухни"];

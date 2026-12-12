@@ -1,5 +1,6 @@
 import {buyer,checkoutCookie,ensureOrigin,login,logout,register,session} from "@/lib/auth";
 import {browse,saveProduct,upload} from "@/lib/catalog";
+import {categoryNames,createCategory} from "@/lib/categories";
 import {parseChat} from "@/lib/chat";
 import {excelConfirm,excelPreview,excelTemplate} from "@/lib/excel";
 import {changeStatus,checkout,customerOrders,importOrder,orderDetail,orderList,postMessage} from "@/lib/orders";
@@ -41,6 +42,7 @@ async function handle(request:Request, context:Route) {
       if(viewer?.role!=="customer") throw new Problem("Войдите в аккаунт покупателя.",viewer?403:401);
       return output(await customerOrders(viewer.id,query));
     }
+    if(route==="categories"&&!post) return output(await categoryNames());
     if(path[0]==="products"&&!post&&path.length<=2) return output(await browse(query,false,path[1]===undefined?undefined:id(path[1])));
     if(route==="orders"&&post) {
       const cookie=checkoutCookie(request);
@@ -54,6 +56,7 @@ async function handle(request:Request, context:Route) {
     }
     if(path[0]==="buyer") {
       const owner=(await buyer(request))!;
+      if(route==="buyer/categories"&&post) return output(await createCategory((await json(request)).name),201);
       if(path[1]==="products"&&path.length<=3) {
         const key=path[2]===undefined?undefined:id(path[2]);
         return output(post?await saveProduct(await json(request),owner,key):await browse(query,true,key));

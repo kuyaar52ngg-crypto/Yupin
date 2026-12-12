@@ -7,7 +7,7 @@ import {api,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
 const productsPath="/buyer/products/";
 const productsAPI="/api/buyer/products";
 type ProductPhoto={id:string;url:string;thumbnail:string};
-type Product={id:number;sku:string;name:string;description:string;price:number;published:boolean;thumbnail:string;photos:ProductPhoto[]};
+type Product={id:number;sku:string;name:string;description:string;category:string;price:number;published:boolean;thumbnail:string;photos:ProductPhoto[]};
 type ProductPage={items:Product[];page:number;pages:number;total:number};
 type ImportRow={row:number;sku:string;name:string;price:number|string;action:"create"|"update"|"error";error:string};
 type ImportPreview={token:string;rows:ImportRow[]};
@@ -55,6 +55,29 @@ function ProductList(){
 }
 
 function ProductEditor({product}:{product?:Product}){
+  const {data:categories,error:categoriesError}=useLoad<string[]>("/api/categories");
+  const [createdCategories,setCreatedCategories]=useState<string[]>([]);
+  const [category,setCategory]=useState(product?.category??"");
+  const [categoryError,setCategoryError]=useState("");
+  const [creatingCategory,setCreatingCategory]=useState(false);
+  const options = [...new Set([product?.category, ...(categories??[]), ...createdCategories].filter(Boolean))];
+
+  async function addCategory(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(creatingCategory) return;
+    const form=event.currentTarget;
+    const name=new FormData(form).get("name");
+    setCategoryError("");
+    setCreatingCategory(true);
+    try{
+      const created=await api<{name:string}>("/api/buyer/categories/",{name});
+      setCreatedCategories(current=>[...current,created.name]);
+      setCategory(created.name);
+      form.reset();
+    }catch(err){setCategoryError(errorText(err));}
+    finally{setCreatingCategory(false);}
+  }
+
   const [photos,setPhotos]=useState<UploadRow[]>(()=>product?.photos.map((photo,i)=>({key:photo.id,photo,label:"Фото "+(i+1),state:"ready"}))??[]);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -97,7 +120,7 @@ function ProductEditor({product}:{product?:Product}){
     try{
       await api(product?productsAPI+"/"+product.id+"/":productsAPI+"/",{
         name:values.get("name"),sku:values.get("sku"),description:values.get("description"),price:Number(values.get("price")),
-        published,photo_ids:photos.map(row=>row.photo?.id),
+        category,published,photo_ids:photos.map(row=>row.photo?.id),
       });
       window.location.assign(productsPath);
     }catch(err){setError(errorText(err));}
@@ -107,6 +130,14 @@ function ProductEditor({product}:{product?:Product}){
   return <>
     <a className="back" href={productsPath}><ArrowLeft className="ico" aria-hidden="true"/>К товарам</a>
     <div className="page-head"><h1 className="page-title">{product?"Изменить товар":"Новый товар"}</h1></div>
+    <details className="panel mb-4">
+      <summary className="cursor-pointer">Создать рубрику</summary>
+      <form className="stack mt-4" onSubmit={addCategory}>
+        <label className="field">Название рубрики<input name="name" required maxLength={64}/></label>
+        <ErrorBox error={categoryError}/>
+        <div className="actions"><button className="btn secondary" disabled={creatingCategory}>{creatingCategory?"Создаём…":"Создать рубрику"}</button></div>
+      </form>
+    </details>
     <form id="product-form" className="checkout-layout" onSubmit={submit}>
       <div className="panel stack">
         <h2>Карточка товара</h2>
@@ -115,6 +146,13 @@ function ProductEditor({product}:{product?:Product}){
           <label className="field">Артикул<input name="sku" required maxLength={64} defaultValue={product?.sku}/></label>
           <label className="field">Цена, ₽<input name="price" type="number" step={1} min={1} max={99_999_999} required defaultValue={product?.price}/></label>
         </div>
+        <label className="field">Рубрика
+          <select name="category" value={category} onChange={event=>setCategory(event.target.value)}>
+            <option value="">Без рубрики</option>
+            {options.map(name=><option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        <ErrorBox error={categoriesError}/>
         <label className="field">Описание<textarea name="description" rows={5} maxLength={5000} required defaultValue={product?.description}/></label>
         <label className="inline-check"><input name="published" type="checkbox" defaultChecked={product?.published}/> Опубликовать на витрине</label>
         <ErrorBox error={error}/>

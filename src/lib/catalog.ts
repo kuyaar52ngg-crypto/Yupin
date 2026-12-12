@@ -1,5 +1,6 @@
 import {randomUUID} from "node:crypto";
 import sharp from "sharp";
+import {categoryNames} from "./categories";
 import {one, now, store, type DB} from "./db";
 import {integer, MAX_PHOTO, MAX_PRICE, Problem, skuValue, text, uuid, type Input} from "./validate";
 
@@ -79,7 +80,12 @@ export async function saveProduct(data:Input,owner:string,id?:number) {
   if (new Set(ids).size!==ids.length || (published&&!ids.length)) throw new Problem("Для публикации нужна фотография. Проверьте также, что фото не повторяются.");
   const {transaction}=await store();
   return transaction(async tx => {
-    if (id && !await one(tx,"SELECT id FROM products WHERE id=?",id)) throw new Problem("Товар не найден.",404);
+    const current = id ? await one<Pick<Product,"category">>(tx,"SELECT category FROM products WHERE id=?",id) : undefined;
+    if (id && !current) throw new Problem("Товар не найден.",404);
+    const category = data.category === undefined ? current?.category ?? "" : data.category;
+    if (typeof category !== "string" || (category && category !== current?.category && !(await categoryNames(tx)).includes(category))) {
+      throw new Problem("Выберите существующую рубрику.");
+    }
     const existing=await one<{id:number}>(tx,"SELECT id FROM products WHERE sku=?",sku);
     if (existing && existing.id!==id) throw new Problem("Товар с таким артикулом уже существует.",409);
     for (const key of ids) {
@@ -87,8 +93,8 @@ export async function saveProduct(data:Input,owner:string,id?:number) {
       if (!row || !((row.product_id===null&&row.owner===owner)||row.product_id===id)) throw new Problem("Фотографию нужно загрузить ещё раз.");
     }
     const version=now()+":"+randomUUID();
-    if (id) await tx.run("UPDATE products SET sku=?,name=?,price=?,description=?,published=?,version=? WHERE id=?",sku,name,price,description,published,version,id);
-    else id=(await one<{id:number}>(tx,"INSERT INTO products(sku,name,price,description,published,version) VALUES(?,?,?,?,?,?) RETURNING id",sku,name,price,description,published,version))!.id;
+    if (id) await tx.run("UPDATE products SET sku=?,name=?,price=?,description=?,category=?,published=?,version=? WHERE id=?",sku,name,price,description,category,published,version,id);
+    else id=(await one<{id:number}>(tx,"INSERT INTO products(sku,name,price,description,category,published,version) VALUES(?,?,?,?,?,?,?) RETURNING id",sku,name,price,description,category,published,version))!.id;
     const old=await tx.all<{id:string}>("SELECT id FROM photos WHERE product_id=?",id);
     for (const row of old) if (!ids.includes(row.id)) await tx.run("DELETE FROM photos WHERE id=?",row.id);
     for (const [position,key] of ids.entries()) await tx.run("UPDATE photos SET product_id=?,position=? WHERE id=?",id,position,key);

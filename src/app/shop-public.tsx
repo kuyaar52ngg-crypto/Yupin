@@ -3,6 +3,7 @@
 import {useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref} from "react";
 import {ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, Search, ShoppingBag, Trash2} from "lucide-react";
 import type {Photo} from "@/lib/catalog";
+import {defaultCategories} from "@/lib/collections";
 import {collections} from "@/lib/collections";
 import {cartLimit, readCart, useCart, writeCart, type CartItem} from "./shop-cart";
 import {HeroCarousel} from "./hero-carousel";
@@ -92,11 +93,11 @@ function Back({children}: {children: ReactNode}) {
   return <a className="back" href="/#catalog"><ArrowLeft className="ico" aria-hidden="true"/>{children}</a>;
 }
 
-function Empty({heading, description, link}: {heading: string; description: string; link?: string}) {
+function Empty({heading, description, link, href = "/#catalog"}: {heading: string; description: string; link?: string; href?: string}) {
   return <section className="empty">
     <h2>{heading}</h2>
     <p className="subtle">{description}</p>
-    {link && <a className="btn secondary" href="/#catalog">{link}</a>}
+    {link && <a className="btn secondary" href={href}>{link}</a>}
   </section>;
 }
 
@@ -121,6 +122,10 @@ function ProductCard({item, quantity, onError}: {item: Item; quantity: number; o
   </article>;
 }
 
+function categoryLink(name: string) {
+  return `/?${new URLSearchParams({category: name})}#catalog`;
+}
+
 function Catalog({searchQuery}: {searchQuery: string}) {
   const search = new URLSearchParams(searchQuery);
   const [toast, setToast] = useState("");
@@ -133,6 +138,9 @@ function Catalog({searchQuery}: {searchQuery: string}) {
   if (term) query.set("q", term);
   if (category) query.set("category", category);
   const {data, error, retry} = usePublicLoad<CatalogPage>(showLanding ? null : `/api/products?${query}`);
+
+  const categoryList = usePublicLoad<string[]>("/api/categories");
+  const categories = categoryList.data ?? defaultCategories;
 
   usePageTitle("Товары из Китая");
   useEffect(() => {
@@ -161,16 +169,20 @@ function Catalog({searchQuery}: {searchQuery: string}) {
           </form>
         </div>
         <div className="category-cards">
-          {Object.entries(collections).map(([name, image]) => <a key={name} className="category-card" href={`/?${new URLSearchParams({category: name})}#catalog`}>
-            <img src={image} alt="" loading="lazy"/>
+          {categories.filter(name => Object.hasOwn(collections, name)).map(name => <a key={name} className="category-card" href={categoryLink(name)}>
+            <img src={collections[name]} alt="" loading="lazy"/>
             <span className="category-card-copy">
               <strong>{name}</strong><ArrowUpRight className="ico" aria-hidden="true"/>
             </span>
           </a>)}
+          {categories.filter(name => name !== "Для кухни" && !Object.hasOwn(collections, name)).map(name =>
+            <a key={name} className="category-text-card" href={categoryLink(name)}>
+              <strong>{name}</strong><ArrowUpRight className="ico" aria-hidden="true"/>
+            </a>)}
         </div>
         <div className="category-all">
           <a className="btn" href="/?page=1#catalog">Все товары <ArrowRight className="ico" aria-hidden="true"/></a>
-          <a className="btn secondary" href="/?category=Для+кухни#catalog">Для кухни</a>
+          <a className="btn secondary" href={categoryLink("Для кухни")}>Для кухни</a>
         </div>
       </> : data ? <>
       <div className="page-head section-head">
@@ -182,7 +194,7 @@ function Catalog({searchQuery}: {searchQuery: string}) {
         </form>
       </div>
       <nav className="category-nav" aria-label="Категории товаров">
-        {["", ...Object.keys(collections), "Для кухни"].map(value => {
+        {["", ...categories].map(value => {
           const filters=new URLSearchParams();
           if(term)filters.set("q",term);
           if(value)filters.set("category",value);
@@ -193,7 +205,9 @@ function Catalog({searchQuery}: {searchQuery: string}) {
       </nav>
       {data.items.length ? <div className="product-grid">
         {data.items.map(item => <ProductCard key={item.id} item={item} quantity={quantities.get(item.id) ?? 0} onError={setToast}/>)}
-      </div> : <Empty heading={term ? "Товары не найдены" : "Витрина пока пуста"}
+      </div> : category && !term ? <Empty heading="В этой рубрике пока нет товаров"
+        description="Если у вас есть ссылка на товар, отправьте её байеру."
+        link="Оставить заявку" href="/request/"/> : <Empty heading={term ? "Товары не найдены" : "Витрина пока пуста"}
         description={term ? "Попробуйте другое название или посмотрите весь каталог." : "Опубликованные товары появятся здесь."}
         link={term || category ? "Весь каталог" : undefined}/>}
       {data.pages > 1 && <nav className="pager" aria-label="Страницы списка">
@@ -203,6 +217,7 @@ function Catalog({searchQuery}: {searchQuery: string}) {
       </nav>}
       </> : <PublicLoad error={error} retry={retry}/>}
     </section>
+    {categoryList.error && <div className="wrap"><PublicLoad error={categoryList.error} retry={categoryList.retry}/></div>}
     <p className={toast ? "toast" : "sr-only"} role="status">{toast}</p>
   </>;
 }
