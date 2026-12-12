@@ -20,15 +20,36 @@ export async function api<T>(path:string,data?:unknown):Promise<T> {
 export const errorText=(error:unknown)=>error instanceof Error?error.message:"Не удалось выполнить действие.";
 export const money=(value:number)=>new Intl.NumberFormat("ru-RU",{style:"currency",currency:"RUB",maximumFractionDigits:0}).format(value);
 export const date=(value:string)=>new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Yakutsk"}).format(new Date(value));
-export function useLoad<T>(path:string) {
+export function useLoad<T>(path:string,refreshMs=0) {
   const [data,setData]=useState<T|null>(null);
   const [error,setError]=useState("");
   const [version,setVersion]=useState(0);
   useEffect(()=>{
     let active=true;
-    api<T>(path).then(value=>{if(active){setData(value);setError("");}},fault=>{if(active)setError(errorText(fault));});
-    return ()=>{active=false;};
-  },[path,version]);
+    let timer:number|undefined;
+    let loading=false;
+    async function load(){
+      if(loading || (refreshMs && document.hidden))return;
+      window.clearTimeout(timer);
+      loading=true;
+      try{
+        const value=await api<T>(path);
+        if(active){setData(value);setError("");}
+      }catch(fault){
+        if(active)setError(errorText(fault));
+      }finally{
+        loading=false;
+        if(active && refreshMs && !document.hidden)timer=window.setTimeout(load,refreshMs);
+      }
+    }
+    void load();
+    if(refreshMs)document.addEventListener("visibilitychange",load);
+    return ()=>{
+      active=false;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange",load);
+    };
+  },[path,version,refreshMs]);
   return {data,error,reload:()=>setVersion(value=>value+1)};
 }
 export function ErrorBox({error}:{error?:string}){

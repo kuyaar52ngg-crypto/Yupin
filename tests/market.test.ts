@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {inspectMarket} from "../src/lib/market";
-import {validateMarketUrl} from "../src/lib/market-url";
+import {extractMarketUrl, validateMarketUrl} from "../src/lib/market-url";
 
 const listings = [
   ["https://item.taobao.com/item.htm?id=123", "taobao"],
@@ -132,4 +132,23 @@ test("keeps unrecognized marketplace links valid for manual requests without fet
   }
   assert.deepEqual(calls, []);
   assert.equal(reservations, 0);
+});
+
+test("reads product properties inside nested JSON-LD graphs without a provider", async () => {
+  const product = {"@type": "Product", additionalProperty: [
+    {name: "Материал", value: "Сталь"}, {name: "Вес", value: 250, unitText: "г"}, {value: "без имени"},
+  ]};
+  const graph = [{"@graph": [{"@type":"Store"}, {"@graph":[product]}]}];
+  const result = await inspectMarket(listings[0][0], undefined, {
+    env: {}, read: async () => `<script type="application/ld+json">${JSON.stringify(graph)}</script>`,
+  });
+  assert.deepEqual(result.attributes, ["Материал: Сталь", "Вес: 250 г"]);
+});
+
+test("extracts a single supported link from shared text", () => {
+  for (const [link] of listings) {
+    assert.equal(extractMarketUrl(`【分享】https://example.org/ «${link}»。复制打开`), link);
+  }
+  assert.equal(extractMarketUrl("https://jd.com.fake.org/"), undefined);
+  assert.equal(extractMarketUrl(listings[0][0]+" "+listings[1][0]), undefined);
 });

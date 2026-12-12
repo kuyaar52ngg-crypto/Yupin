@@ -53,3 +53,18 @@ export function publicListing(value: string): {url: URL; market: Marketplace; id
   if (listing.query) url.searchParams.set(listing.query, id);
   return {url, market: listing.market, id};
 }
+
+export function extractMarketUrl(text: string): string | undefined {
+  let result: string | undefined;
+  for (const [candidate] of text.matchAll(/https:\/\/[^\s<>"«»“”【】（），。！？、；]+/gi)) {
+    try {
+      const url = validateMarketUrl(candidate.replace(/[.,!;:')\]}]+$/, ""));
+      if (result && result !== url) return;
+      result = url;
+    } catch {
+      // Shared text can include unrelated links.
+      continue;
+    }
+  }
+  return result;
+}

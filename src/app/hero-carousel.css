@@ -38,7 +38,6 @@ body:has(.yupin-carousel) .site-header {
 .yupin-carousel img:nth-child(2) {object-position: 48% 57%}
 .yupin-carousel img:nth-child(3) {object-position: 52% 58%}
 .yupin-carousel img.is-current {z-index: 1; opacity: 1}
-.yupin-carousel + .catalog {padding-top: clamp(36px, 6vw, 92px)}
 
 @media (max-width: 670px) {
   .yupin-carousel img {object-position: 57% center}

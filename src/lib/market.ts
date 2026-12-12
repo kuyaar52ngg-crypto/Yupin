@@ -74,6 +74,30 @@ function decode(value: string) {
   });
 }
 
+function findProduct(node: unknown, depth = 0): Record<string, unknown> | undefined {
+  if (depth > 12) return;
+  for (const value of Array.isArray(node) ? node : [node]) {
+    const item = record(value);
+    if (item["@type"] === "Product") return item;
+    if (item["@graph"]) {
+      const product = findProduct(item["@graph"], depth + 1);
+      if (product) return product;
+    }
+  }
+}
+
+function properties(input: unknown) {
+  const values = Array.isArray(input) ? input : [input];
+  const attributes = values.slice(0, 20).flatMap(entry => {
+    const {name, value, unitText} = record(entry);
+    const label = clean(name, 60);
+    const text = typeof value === "number" && Number.isFinite(value) ? String(value) : clean(value, 100);
+    const unit = clean(unitText, 20);
+    return label && text ? [`${label}: ${text}${unit ? " " + unit : ""}`] : [];
+  });
+  return attributes.length ? attributes : undefined;
+}
+
 function publicFields(html: string, url: URL): Fields {
   const meta = new Map<string, string>();
   for (const [tag] of html.matchAll(/<meta\b[^<>]*>/gi)) {
@@ -85,9 +109,7 @@ function publicFields(html: string, url: URL): Fields {
   for (const [, body] of html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)) {
     let node: unknown;
     try {node = JSON.parse(body);} catch {continue;}
-    const graph = record(node)["@graph"];
-    const nodes: unknown[] = Array.isArray(node) ? node : Array.isArray(graph) ? graph : [node];
-    const product = nodes.map(record).find((entry) => entry["@type"] === "Product");
+    const product = findProduct(node);
     if (!product) continue;
     const offer = record(Array.isArray(product.offers) ? product.offers[0] : product.offers);
     const picture = Array.isArray(product.image) ? product.image[0] : product.image;
@@ -96,6 +118,7 @@ function publicFields(html: string, url: URL): Fields {
       description: clean(product.description ?? meta.get("og:description"), 2000),
       image: imageUrl(picture ?? meta.get("og:image"), url),
       price: price(offer.price, offer.priceCurrency),
+      attributes: properties(product.additionalProperty),
     };
   }
   if (!["product", "product.item"].includes(meta.get("og:type") ?? "") && !meta.has("product:price:amount")) {
@@ -158,13 +181,13 @@ export async function inspectMarket(
     description: vendor.description ?? page.description,
     price: vendor.price ?? page.price,
     image: vendor.image ?? page.image,
-    attributes: vendor.attributes,
+    attributes: vendor.attributes ?? page.attributes,
   };
   const ai = await attempt(() => translate(fields, screenshot, options));
   if (!listing && !ai.title && !ai.description && !ai.attributes?.length) {
     return {warning: "Для разбора по ссылке нужна прямая ссылка на карточку товара. Заполните данные вручную."};
   }
-  if (!fields.title && !ai.title && !fields.description && !ai.description && !fields.image && !fields.price && !ai.attributes?.length) {
+  if (!fields.title && !ai.title && !fields.description && !ai.description && !fields.image && !fields.price && !fields.attributes && !ai.attributes?.length) {
     return {warning: "Не удалось прочитать карточку товара. Заполните данные вручную."};
   }
   return {

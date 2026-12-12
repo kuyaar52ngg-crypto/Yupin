@@ -7,6 +7,7 @@ import {defaultCategories} from "@/lib/collections";
 import {collections} from "@/lib/collections";
 import {cartLimit, readCart, useCart, writeCart, type CartItem} from "./shop-cart";
 import {HeroCarousel} from "./hero-carousel";
+import {ShopPaths} from "./market-search";
 import "./category-cards.css";
 
 interface Item {
@@ -158,7 +159,7 @@ function Catalog({searchQuery}: {searchQuery: string}) {
     return `/?${params}#catalog`;
   }
   return <>
-    {showLanding && <HeroCarousel/>}
+    {showLanding && <><HeroCarousel/><ShopPaths/></>}
     <section id="catalog" className={showLanding ? "wrap catalog" : "catalog"}>
       {showLanding ? <>
         <div className="section-head category-cards-heading">

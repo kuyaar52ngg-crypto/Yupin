@@ -1,0 +1,21 @@
+.shop-paths {background:var(--soft); padding-block:clamp(24px,3vw,48px)}
+.shop-paths .wrap {display:grid; grid-template-columns: minmax(15rem,.8fr) minmax(26rem,1.2fr) auto; gap:clamp(20px,3vw,48px); align-items:center}
+.shop-paths h2 {font-size:clamp(26px,2.4vw,38px); font-weight:800; letter-spacing:-.05em; line-height:1.12}
+.shop-paths p {margin-top:8px; max-width:40ch; line-height:1.4}
+.shop-paths [role=alert] {color:var(--error)}
+.shop-paths [role=alert] a {text-decoration:underline}
+.shop-paths + .catalog {padding-top:clamp(32px,4vw,64px)}
+.market-search {display:flex; gap:10px; align-items:center}
+.market-search label {display:flex; flex:1; align-items:center; gap:10px; min-width:0; border-radius:999px; background:white; padding-inline:18px; border:1px solid var(--line)}
+.market-search label svg {flex:none; color:var(--muted)}
+.market-search label input:not([type=checkbox]):not([type=radio]) {padding:0; height:46px; border:none; background:transparent}
+.market-search .btn, .shop-paths .btn {min-height:48px}
+@media(max-width:61rem) {
+  .shop-paths .wrap {grid-template-columns:1fr auto}
+  .shop-paths .wrap > div:first-child {grid-column:1/-1}
+  .shop-paths p {max-width:none}
+}
+@media(max-width:42rem) {
+  .shop-paths .wrap {display:flex; flex-direction:column; align-items:stretch; gap:14px}
+  .market-search {display:grid; grid-template-columns:minmax(0,1fr)}
+}
