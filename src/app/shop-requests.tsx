@@ -40,7 +40,7 @@ export function RequestForm(){
     const current=extractMarketUrl(url);
     setUrl(next);
     setFault("");setParseFault("");
-    if(current && current===extractMarketUrl(next))return;
+    if(!current || current===extractMarketUrl(next))return;
     generation.current++;
     pending.current=false;
     setParsing(false);setPreview(null);
