@@ -20,11 +20,11 @@ import {RequestForm,RequestPage,RequestsList} from "../shop-requests";
 export const dynamic="force-dynamic";
 const readStorefront=cache(homeState);
 interface PageProps {
-  params:Promise<{page?:string[]}>;
+  params:Promise<{segments?:string[]}>;
   searchParams:Promise<Record<string,string|string[]|undefined>>;
 }
 export async function generateMetadata({params,searchParams}:PageProps){
-  const segments=(await params).page??[];
+  const segments=(await params).segments??[];
   const [section,view]=segments;
   if(section && !(section==="product"&&view&&segments.length===2))return privateMetadata(section);
   const query=await searchParams;
@@ -39,7 +39,7 @@ export async function generateMetadata({params,searchParams}:PageProps){
 }
 
 export default async function ShopPage({params,searchParams}:PageProps){
-  const segments=(await params).page??[];
+  const segments=(await params).segments??[];
   const [section,view,key]=segments;
   const query=await searchParams;
   const storefront=await readStorefront();

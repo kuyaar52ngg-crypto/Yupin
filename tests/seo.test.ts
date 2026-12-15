@@ -10,7 +10,7 @@ import {storefrontMetadata} from "../src/lib/seo";
 
 // Only the server HTML matters here; the Node test runner does not bundle styles.
 require.extensions[".css"]=()=>{};
-const route=require("../src/app/[[...page]]/page") as typeof import("../src/app/[[...page]]/page");
+const route=require("../src/app/[[...segments]]/page") as typeof import("../src/app/[[...segments]]/page");
 const dir=mkdtempSync(join(tmpdir(),"yupin-seo-tests-"));
 delete process.env.DATABASE_URL;
 delete process.env.VERCEL;
@@ -29,7 +29,7 @@ before(async()=>{
   });
 });
 function props(page:string[]=[],query:Record<string,string>={}){
-  return {params:Promise.resolve({page}),searchParams:Promise.resolve(query)};
+  return {params:Promise.resolve({segments:page}),searchParams:Promise.resolve(query)};
 }
 async function html(page:string[]=[],query:Record<string,string>={}){
   return renderToStaticMarkup(await route.default(props(page,query)));
