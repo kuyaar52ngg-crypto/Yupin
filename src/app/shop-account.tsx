@@ -1,7 +1,8 @@
 "use client";
 
 import {EmailEntry} from "./email-entry";
-import {ArrowLeft} from "lucide-react";
+import {ArrowLeft,Eye,EyeOff} from "lucide-react";
+import "./management.css";
 import {type FormEvent,useState} from "react";
 import {api,date,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
 
@@ -43,23 +44,22 @@ export function SignIn({registration=false,emailEnabled=false}:{registration?:bo
             Пароль
             <input name="password" type={visible?"text":"password"}
               autoComplete={registration?"new-password":"current-password"}
-              minLength={registration?8:undefined} maxLength={registration?128:256} required/>
+              minLength={registration?8:undefined} maxLength={registration?128:256}
+              aria-describedby={registration?"password-help":undefined} required/>
           </label>
-          <button className="text-btn password-toggle" type="button" aria-pressed={visible} onClick={()=>setVisible(value=>!value)}>
-            {visible?"Скрыть пароль":"Показать пароль"}
+          <button className="password-toggle" type="button" aria-label={visible?"Скрыть пароль":"Показать пароль"}
+            title={visible?"Скрыть пароль":"Показать пароль"} onClick={()=>setVisible(value=>!value)}>
+            {visible?<EyeOff size={19} aria-hidden="true"/>:<Eye size={19} aria-hidden="true"/>}
           </button>
         </div>
-        {registration&&<p className="small">От 8 символов.</p>}
+        {registration&&<p id="password-help" className="small">От 8 символов.</p>}
         <ErrorBox error={fault}/>
         <button className="btn" disabled={busy}>{busy?"Подождите…":registration?"Зарегистрироваться":"Войти"}</button>
       </form></>}
       {emailEnabled&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{setFault("");setByEmail(!byEmail);}}>{byEmail?"Вернуться к паролю":"Получить код на почту"}</button>}
-      <p className="small">{registration?"Уже есть аккаунт?":"Впервые в Yupin?"}{" "}
+      <p className="small account-alternate">{registration?"Уже есть аккаунт?":"Впервые в Yupin?"}{" "}
         <a className="text-btn" href={registration?"/login/":"/register/"}>{registration?"Войти":"Создать аккаунт"}</a>
       </p>
-    </div>
-    <div className="account-entry-image">
-      <img src="/catalog/hero.webp" alt="" width="1600" height="900"/>
     </div>
   </section>;
 }
@@ -78,23 +78,32 @@ export function CustomerAccount({username,page,requestPage,canLink}:{canLink?:bo
     try{await api("/api/logout",{});location.assign("/login/");}
     catch(error){setFault(errorText(error));setBusy(false);}
   }
-  return <>
-    <div className="page-head"><div className="stack gap-2"><h1 className="page-title">Мои заказы</h1><p className="subtle">{username}</p></div><button className="btn secondary" onClick={signOut} disabled={busy}>Выйти</button></div>
-    {canLink&&<details className="panel max-w-md"><summary className="cursor-pointer font-semibold">Привязать почту</summary><div className="mt-4"><EmailEntry link/></div></details>}
+  return <section className="customer-area">
+    <header className="page-head">
+      <h1 className="page-title">Мои заказы</h1>
+      <div className="account-actions">
+        <span className="small">{username}</span>
+        <button className="btn secondary" onClick={signOut} disabled={busy}>Выйти</button>
+      </div>
+    </header>
+    {canLink&&<details className="desk-disclosure"><summary>Привязать почту</summary><div className="mt-4"><EmailEntry link/></div></details>}
     <ErrorBox error={fault||orders.error}/>
     {!orders.data&&!orders.error&&<p className="loading" role="status">Загружаем заказы…</p>}
     {orders.data&&(orders.data.items.length?
-      <section className="panel">
-        <ul className="list">
+      <section aria-label="Список заказов">
+        <ul className="list record-list">
           {orders.data.items.map(order=><li className="list-row" key={order.id}>
-            <div className="grow"><a className="order-link" href={order.tracking_url}>Заказ № {order.number}</a><p className="small">{date(order.created_at)}</p></div>
+            <a className="record-link" href={order.tracking_url}>
+              <span className="order-link">Заказ № {order.number}</span>
+              <time className="small" dateTime={order.created_at}>{date(order.created_at)}</time>
+            </a>
             <span className="status">{order.status}</span>
             <strong>{money(order.total)}</strong>
           </li>)}
         </ul>
         <Pager data={orders.data} target="/account/"/>
       </section>:
-      <section className="empty"><h2>У вас пока нет заказов</h2><p>Здесь появятся покупки, оформленные после входа в аккаунт.</p><a className="btn" href="/#catalog">Смотреть каталог</a></section>)}
+      <section className="empty"><h2>У вас пока нет заказов</h2><p>Здесь появятся покупки, оформленные после входа в аккаунт.</p><a className="btn" href="/?page=1#catalog">Смотреть каталог</a></section>)}
     <div id="requests"><RequestsList staff={false} page={requestPage}/></div>
-  </>;
+  </section>;
 }

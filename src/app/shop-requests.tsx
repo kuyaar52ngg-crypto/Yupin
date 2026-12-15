@@ -6,6 +6,7 @@ import {MarketSearch,marketKey,linkError} from "./market-search";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import type {requestDetail,requestList} from "@/lib/requests";
 import {api,ApiError,ContactFields,contacts,date,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
+import "./management.css";
 import "./requests.css";
 
 type RequestList = Awaited<ReturnType<typeof requestList>>;
@@ -107,10 +108,12 @@ export function RequestForm(){
 
   const image=previewImage(preview?.image);
   const attributes=Array.isArray(preview?.attributes)?preview.attributes.slice(0,20).map(value=>previewText(value,200)).filter(Boolean):[];
-  return <section className="request-page">
-    <a className="back" href="/"><ArrowLeft size={16} aria-hidden="true"/> В магазин</a>
-    <h1 className="page-title">Заказать по ссылке</h1>
-    <p className="subtle">Пришлите ссылку на товар. Байер уточнит детали и предложит итог с доставкой.</p>
+  return <section className="request-page request-start">
+    <header className="request-intro">
+      <a className="back" href="/"><ArrowLeft size={16} aria-hidden="true"/> В магазин</a>
+      <h1 className="page-title">Заказать по ссылке</h1>
+      <p className="subtle">Пришлите ссылку на товар. Байер уточнит детали и предложит итог с доставкой.</p>
+    </header>
     <form className="request-form stack" onSubmit={submit}>
       <fieldset className="panel stack request-source">
         <legend>1. Ссылка на товар</legend>
@@ -170,13 +173,20 @@ function requestStatus(item:RequestList["items"][number]){
 export function RequestsList({staff,page="1"}:{staff:boolean;page?:string}){
   const listing=useLoad<RequestList>(`/api/requests/${staff?"buyer":"account"}?page=${encodeURIComponent(page)}`);
   return <section className="request-list">
-    <h2 className={staff?"page-title":undefined}>{staff?"Заявки по ссылке":"Мои заявки по ссылке"}</h2>
+    {staff?<header className="page-head"><h1 className="page-title">Заявки по ссылке</h1></header>:
+      <header className="spread">
+        <h2 className="desk-heading">Мои заявки по ссылке</h2>
+        <a className="btn secondary" href="/request/">Создать заявку</a>
+      </header>}
     <ErrorBox error={listing.error}/>
     {!listing.data&&!listing.error&&<p className="loading" role="status">Загружаем заявки…</p>}
-    {listing.data&&(listing.data.items.length?<div className="panel">
-      <ul className="list">
+    {listing.data&&(listing.data.items.length?<div>
+      <ul className="list record-list">
         {listing.data.items.map(item=><li className="list-row" key={item.id}>
-          <div className="grow"><a className="order-link" href={item.href} rel="noreferrer">{item.title}</a><p className="small">{date(item.created_at)}</p></div>
+          <a className="record-link" href={item.href} rel="noreferrer">
+            <span className="order-link">{item.title}</span>
+            <time className="small" dateTime={item.created_at}>{date(item.created_at)}</time>
+          </a>
           <span className="status">{requestStatus(item)}</span>
           {item.total!==null&&<strong>{money(item.total)}</strong>}
         </li>)}
@@ -187,7 +197,6 @@ export function RequestsList({staff,page="1"}:{staff:boolean;page?:string}){
         {listing.data.page<listing.data.pages&&<a className="page-link" href={`/account/?requests_page=${listing.data.page+1}#requests`}>Далее</a>}
       </nav>}
     </div>:<p className="subtle">Заявок пока нет.</p>)}
-    {!staff&&<a className="text-btn" href="/request/">Создать заявку</a>}
   </section>;
 }
 
@@ -234,6 +243,7 @@ export function RequestPage({value,staff}:{value:string;staff:boolean}){
 
   return <section className="request-page request-detail">
     <a className="back" href={staff?"/buyer/requests/":"/"}><ArrowLeft size={16} aria-hidden="true"/> {staff?"К заявкам":"В магазин"}</a>
+    {!data&&<h1 className="page-title">Заявка по ссылке</h1>}
     <ErrorBox error={fault}/>
     {request.error&&<p className="error" role="status">{request.error} Пробуем обновить заявку…</p>}
     {!data&&!request.error&&<p className="loading" role="status">Загружаем заявку…</p>}
@@ -242,7 +252,7 @@ export function RequestPage({value,staff}:{value:string;staff:boolean}){
         <div><p className="subtle">Заявка № {data.id}</p><h1 className="page-title">{data.title}</h1></div>
         <span className="status">{requestStatus(data)}</span>
       </div>
-      <div className="request-detail-grid">
+      <div className="desk-grid">
         <section className="panel stack">
           <h2>Товар</h2>
           <a className="text-btn" href={data.url} target="_blank" rel="noreferrer">Открыть на площадке <ExternalLink size={15} aria-hidden="true"/></a>
@@ -255,7 +265,7 @@ export function RequestPage({value,staff}:{value:string;staff:boolean}){
             {staff&&data.contact&&<div><dt>{data.name} · {contacts[data.contact_type as keyof typeof contacts]}</dt><dd>{data.contact}</dd></div>}
           </dl>
         </section>
-        <section className="panel stack request-price">
+        <section className="panel stack desk-aside">
           <h2>Итог с доставкой</h2>
           {data.total!==null?<strong className="request-total">{money(data.total)}</strong>:null}
           <p className="subtle" role="status">{data.order?"Заказ подтверждён. Статус доставки доступен в заказе.":
@@ -273,12 +283,12 @@ export function RequestPage({value,staff}:{value:string;staff:boolean}){
             </form>:data.total!==null&&<button key={data.offer_version} className="btn" disabled={busy} onClick={()=>act("confirm",{offer_version:data.offer_version})}>Подтвердить заказ за {money(data.total)}</button>}
         </section>
       </div>
-      <section className="panel stack">
+      <section className="panel stack desk-discussion">
         <h2>{staff?"Обсуждение с покупателем":"Обсуждение с байером"}</h2>
-        {data.discussion.length?<ul className="list">
-          {data.discussion.map(message=><li key={message.id} className={"request-message"+((message.role==="buyer")===staff?" own":"")}>
-            <div className="small">{message.role==="buyer"?"Байер":"Покупатель"} · {date(message.created_at)}</div>
-            <p>{message.text}</p>
+        {data.discussion.length?<ul className="discussion-log" aria-label="Сообщения" tabIndex={0}>
+          {data.discussion.map(message=><li key={message.id} className={"desk-message"+((message.role==="buyer")===staff?" own":"")}>
+            <div className="spread small"><strong>{message.role==="buyer"?"Байер":"Покупатель"}</strong><time dateTime={message.created_at}>{date(message.created_at)}</time></div>
+            <p className="message-text">{message.text}</p>
           </li>)}
         </ul>:<p className="subtle">Сообщений пока нет.</p>}
         <form className="stack" onSubmit={sendMessage}>

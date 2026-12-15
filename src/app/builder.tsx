@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState} from "react";
 import {ArrowDown,ArrowUp,Eye,EyeOff,Monitor,Smartphone,Plus,Trash2,Upload,Undo2} from "lucide-react";
-import {initialHome,section,sectionNames,type Home,type HomeState} from "@/lib/home";
+import {coverHeading,initialHome,isMapCover,publicHome,section,sectionNames,type Home,type HomeState} from "@/lib/home";
 import {Shell} from "./shop-shell";
 import {Landing} from "./shop-public";
 import {api,errorText,ErrorBox} from "./ui";
@@ -13,7 +13,7 @@ export function Preview(){
   useEffect(()=>{
     function receive(event:MessageEvent){
       if(event.source===parent && parent!==window && event.origin===location.origin && event.data?.kind==="home-preview")
-        setPage(event.data.home);
+        setPage(publicHome(event.data.home));
     }
     window.addEventListener("message",receive);
     if(parent!==window)parent.postMessage({kind:"preview-ready"},location.origin);
@@ -89,6 +89,12 @@ export function Builder({initial}:{initial:HomeState}){
       }}/>
     </label>;
   }
+  const cover=home.slides[0]??initialHome.slides[0];
+  const mapCover=isMapCover(cover);
+  function editCover(patch:Partial<typeof cover>){
+    // Existing installations keep the remaining photos for rollback.
+    change({slides:[{...cover,...patch},...home.slides.slice(1)]});
+  }
   function addBanner(){
     const block={...section("banner","Новая подборка"),id:crypto.randomUUID()};
     change({sections:[...home.sections,block]});select(block.id);
@@ -116,7 +122,7 @@ export function Builder({initial}:{initial:HomeState}){
               {block.kind==="banner"&&<button title="Удалить баннер" onClick={()=>change({sections:home.sections.filter(s=>s!==block)})}><Trash2 size={16}/></button>}
             </div>
             {open&&<div className="editor-fields">
-              {block.kind!=="hero"&&<label>Заголовок<input value={block.title} maxLength={100} onChange={e=>update({title:e.target.value})}/></label>}
+              <label>Заголовок<input value={block.title} placeholder={block.kind==="hero"?coverHeading:undefined} maxLength={100} onChange={e=>update({title:e.target.value})}/></label>
               {(block.kind==="request"||block.kind==="banner")&&<label>Текст<textarea value={block.body} maxLength={600} onChange={e=>update({body:e.target.value})}/></label>}
               {block.kind==="banner"&&<>
                 {photo(block.image,image=>update({image}))}
@@ -125,22 +131,15 @@ export function Builder({initial}:{initial:HomeState}){
                 <label>Ссылка внутри сайта<input value={block.link} onChange={e=>update({link:e.target.value})}/></label>
               </>}
               {block.kind==="hero"&&<>
-                <label><input type="checkbox" checked={home.autoplay} onChange={e=>change({autoplay:e.target.checked})}/> Автопрокрутка</label>
-                <label>Интервал · {home.seconds} сек.<input type="range" min={1} max={60} value={home.seconds} onChange={e=>change({seconds:+e.target.value})}/></label>
-                <label>Высота · {home.height}% экрана<input type="range" min={30} max={100} value={home.height} onChange={e=>change({height:+e.target.value})}/></label>
-                {home.slides.map((slide,i)=>{
-                  const edit=(patch:Partial<typeof slide>)=>change({slides:home.slides.map(s=>s===slide?{...s,...patch}:s)});
-                  return <div className="slide-edit" key={i}>
-                    <div className="sort-line">{photo(slide.image,image=>edit({image}))}
-                      <Sort index={i} length={home.slides.length} onMove={to=>change({slides:move(home.slides,i,to)})}/>
-                      <button title="Удалить слайд" disabled={home.slides.length===1} onClick={()=>change({slides:home.slides.filter(s=>s!==slide)})}><Trash2 size={16}/></button>
-                    </div>
-                    <label>Описание фото<input value={slide.alt} maxLength={160} onChange={e=>edit({alt:e.target.value})}/></label>
-                    <label>Кадрирование<input type="range" min={1} max={100} value={slide.position} onChange={e=>edit({position:+e.target.value})}/></label>
-                  </div>;
-                })}
-                {home.slides.length<15&&photo("",image=>change({slides:[...home.slides,{image,alt:"Новый слайд",position:50}]}))}
-                <span className="small">JPG, PNG или WebP до 3 МБ. До 15 слайдов.</span>
+                {mapCover&&<span>Карта Китая с маркетплейсами</span>}
+                {photo(mapCover?"":cover.image,image=>editCover({image,alt:"",position:50}))}
+                {!mapCover&&<>
+                  <button type="button" onClick={()=>editCover(initialHome.slides[0])}>Вернуть карту Китая</button>
+                  <label>Описание фото<input placeholder={"Обложка магазина "+home.brand}
+                    value={cover.alt} maxLength={160} onChange={e=>editCover({alt:e.target.value})}/></label>
+                  <label>Кадрирование<input type="range" min={1} max={100} value={cover.position} onChange={e=>editCover({position:+e.target.value})}/></label>
+                </>}
+                <span className="small">Одно фото JPG, PNG или WebP до 3 МБ.</span>
               </>}
               {block.kind==="catalog"&&<>
                 <label>Колонки · {home.columns}<input type="range" min={1} max={4} value={home.columns} onChange={e=>change({columns:+e.target.value})}/></label>
@@ -172,7 +171,7 @@ export function Builder({initial}:{initial:HomeState}){
         </details>
         <h2>Оформление</h2>
         <div className="spread">{(["accent","background"] as const).map(field=><label key={field}>{field==="accent"?"Кнопки":"Фон"} <input type="color" value={home[field]} onChange={e=>change({[field]:e.target.value})}/></label>)}</div>
-        <button className="add-block" onClick={()=>change({...initialHome,tiles:state.published.tiles.map(t=>initialHome.tiles.find(v=>v.name===t.name)??t)})}><Undo2 size={16}/>Стандартный макет</button>
+        <button className="add-block" onClick={()=>change({...initialHome,slides:[...initialHome.slides,...home.slides.slice(1)],tiles:state.published.tiles.map(t=>initialHome.tiles.find(v=>v.name===t.name)??t)})}><Undo2 size={16}/>Стандартный макет</button>
         {dirty&&<button className="add-block" onClick={()=>setHome(state.draft)}>Отменить правки</button>}
         {state.previous&&<button className="add-block" onClick={()=>save("restore")}>Вернуть прошлую публикацию</button>}
       </fieldset>

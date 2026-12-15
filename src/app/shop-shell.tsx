@@ -2,14 +2,16 @@
 
 import type {Home} from "@/lib/home";
 import type {StaffRole} from "@/lib/auth";
-import {Link2, ShoppingBag, UserRound} from "lucide-react";
+import {ShoppingBag, UserRound} from "lucide-react";
 import {type ReactNode, useState} from "react";
 import {useCart} from "./shop-cart";
 import {api,ErrorBox,errorText} from "./ui";
 import "./header-profile.css";
 
 function Brand({home}:{home:Home}){
-  return <a className="brand" href="/" aria-label={home.brand+" — на главную"}>{home.logo?<img src={home.logo} width={32} height={32} alt=""/>:<i className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></i>}{home.brand}</a>;
+  return <a className="brand" href="/" aria-label={home.brand+" — на главную"}>
+    <img src={home.logo||"/branding/YupinLogo.svg"} width={43} height={45} alt=""/><span>{home.brand}</span>
+  </a>;
 }
 
 export function Shell({children,home}: {children: ReactNode;home:Home}) {
@@ -22,7 +24,7 @@ export function Shell({children,home}: {children: ReactNode;home:Home}) {
         <Brand home={home}/>
         <nav className="site-nav" aria-label="Основное меню">
           <a href={catalog}>{home.catalogLabel}</a>
-          <a className="header-request" href="/request/"><Link2 className="ico" aria-hidden="true"/>{home.requestLabel}</a>
+          <a className="header-request" href="/request/">{home.requestLabel}</a>
         </nav>
         <div className="header-actions">
           <a className="profile-link" href="/account/" aria-label="Личный кабинет"><UserRound className="ico" aria-hidden="true"/></a>

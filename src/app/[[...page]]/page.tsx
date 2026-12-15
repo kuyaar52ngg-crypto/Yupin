@@ -1,9 +1,12 @@
+import {cache} from "react";
+import {loadPublic,privateMetadata,publicFilters,storefrontJson,storefrontMetadata} from "@/lib/seo";
 import {emailEnabled,linkedCustomer} from "@/lib/email-auth";
+import {publicHome} from "@/lib/home";
 import {homeState} from "@/lib/storefront";
 import {Team} from "../team";
 import {Builder,Preview} from "../builder";
 import {headers} from "next/headers";
-import {notFound,redirect} from "next/navigation";
+import {notFound,redirect,unstable_rethrow} from "next/navigation";
 import {session} from "@/lib/auth";
 import {BuyerNav, Shell} from "../shop-shell";
 import {BuyerOrders, OrderDetail} from "../shop-orders";
@@ -15,20 +18,32 @@ import {CustomerAccount,SignIn} from "../shop-account";
 import {RequestForm,RequestPage,RequestsList} from "../shop-requests";
 
 export const dynamic="force-dynamic";
+const readStorefront=cache(homeState);
 interface PageProps {
   params:Promise<{page?:string[]}>;
   searchParams:Promise<Record<string,string|string[]|undefined>>;
 }
+export async function generateMetadata({params,searchParams}:PageProps){
+  const segments=(await params).page??[];
+  const [section,view]=segments;
+  if(section && !(section==="product"&&view&&segments.length===2))return privateMetadata(section);
+  const query=await searchParams;
+  try {
+    const home=publicHome((await readStorefront()).published);
+    return storefrontMetadata(home,query,await loadPublic(view,publicFilters(query)));
+  } catch (error) {
+    unstable_rethrow(error); // Keep Next navigation and genuine 404s intact.
+    // Let the page surface the read failure through its retry boundary.
+    return privateMetadata("");
+  }
+}
+
 export default async function ShopPage({params,searchParams}:PageProps){
   const segments=(await params).page??[];
   const [section,view,key]=segments;
   const query=await searchParams;
-  const storefront=await homeState();
-  const published=storefront.published;
-  const sections=published.sections.filter(block=>block.visible);
-  const home={...published,sections,
-    slides:sections.some(block=>block.kind==="hero")?published.slides:[],
-    tiles:sections.some(block=>block.kind==="catalog")?published.tiles.filter(tile=>tile.visible):[]};
+  const storefront=await readStorefront();
+  const home=publicHome(storefront.published);
   if(section==="buyer"&&view==="login"&&segments.length===2) redirect("/login/");
   if((section==="login"||section==="register"||section==="account")&&segments.length===1){
     const viewer=await session(new Request("http://localhost",{headers:await headers()}));
@@ -62,12 +77,13 @@ export default async function ShopPage({params,searchParams}:PageProps){
   if(section==="request"&&segments.length<=2) return <Shell home={home}>{view?<RequestPage value={view} staff={false}/>:<RequestForm/>}</Shell>;
   if(section==="track"&&view&&segments.length===2) return <Shell home={home}><OrderDetail value={view} staff={false}/></Shell>;
   if(!section||(section==="cart"&&segments.length===1)||(section==="product"&&view&&segments.length===2)){
-    const filters=new URLSearchParams();
-    for(const key of ["q","category","page"]){
-      const value=query[key];
-      if(typeof value==="string")filters.set(key,value);
-    }
-    return <Shell home={home}><PublicShop home={home} segments={segments} searchQuery={filters.toString()}/></Shell>;
+    const searchQuery=publicFilters(query);
+    const initial=section==="cart"?{}:await loadPublic(view,searchQuery);
+    const json=section==="cart"?null:storefrontJson(home,query,initial);
+    return <Shell home={home}>
+      {json&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:json}}/>}
+      <PublicShop home={home} segments={segments} searchQuery={searchQuery} initial={initial}/>
+    </Shell>;
   }
   notFound();
 }

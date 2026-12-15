@@ -1,46 +1,249 @@
-.management {padding-bottom:48px;overflow-wrap:anywhere}
-.management .page-title {margin:0 0 8px;font-size:clamp(28px,3.2vw,46px)}
+/* Keep private views independent of the storefront's editable colours. */
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) {
+  --desk-space:clamp(20px,2.4vw,40px);
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) :is(.field,.stack,form,details,.spread>*,.page-head>*) {min-width:0}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) :is(.text-btn,summary,.inline-check) {
+  min-height:44px;
+  cursor:pointer;
+}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) .text-btn {
+  display:inline-flex;
+  align-items:center;
+  min-width:44px;
+  gap:6px;
+}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) summary {
+  padding-block:11px;
+  font-weight:600;
+}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) summary:focus-visible {
+  outline:3px solid var(--focus);
+  outline-offset:3px;
+}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) :is(.btn.secondary,.page-link) {border-color:#858585}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page,.account-entry) :is(.btn,.page-link) {max-width:100%}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page) .status {
+  border-radius:2px;
+  background:var(--soft);
+  color:var(--ink);
+  font-size:.85rem;
+  padding:4px 10px;
+  white-space:normal;
+  max-width:100%;
+  width:fit-content;
+}
+:is(main:has(>.buyer-nav),.customer-area,.order-detail,.request-page) .status.new {background:var(--ink);color:var(--white)}
+main:has(>.buyer-nav) .status.muted {background:transparent;color:var(--muted);border:1px solid var(--line)}
+main:has(>.buyer-nav) .status.error-badge {color:var(--error)}
+main:has(>.buyer-nav) .page-head {margin:0 0 var(--desk-space)}
+main:has(>.buyer-nav) .page-title,.order-detail .page-title,.request-detail .page-title {font-size:clamp(34px,4vw,60px)}
+.desk-heading {font-size:clamp(24px,2.4vw,36px);font-weight:700;letter-spacing:-.04em;line-height:1.1}
+main:has(>.buyer-nav) .back {margin-top:0}
+main .buyer-nav {gap:0 4px;border-block:1px solid var(--line);padding-block:6px;margin:0 0 var(--desk-space)}
+main .buyer-nav :is(a,button) {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  min-width:44px;
+  font-size:.9rem;
+  padding:8px 12px;
+  border-radius:2px;
+}
+main .buyer-nav a:not([aria-current]):hover {background:var(--soft)}
+main .buyer-nav .small {margin-left:auto;padding-inline:8px}
+main .buyer-nav button {margin-left:0}
+main .buyer-nav button:hover {background:var(--soft)}
+
+/* Account, authentication and lists. */
+main:has(>.account-entry) {display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+main:has(>.account-entry)+.site-footer {margin-top:0}
+main>.account-entry {width:100%;padding-block:clamp(16px,3vh,40px)}
+.account-entry .account-entry-main {min-width:0;gap:clamp(12px,2vh,16px)}
+.account-entry .back {justify-self:center}
+.account-entry-main .page-title {font-size:clamp(2rem,10.5vw,3.25rem)}
+.account-entry :is(.page-title,.subtle) {text-align:center;text-wrap:balance}
+.account-entry .account-alternate {justify-content:center}
+.account-entry .password-field input:not([type=checkbox]) {padding-right:52px}
+.account-entry .password-toggle {
+  display:grid;
+  place-items:center;
+  right:2px;
+  bottom:2px;
+  width:44px;
+  height:44px;
+  outline-offset:-4px;
+}
+.account-entry .password-toggle:hover {background:var(--soft)}
+.account-entry .account-alternate,.account-actions {display:flex;align-items:center;flex-wrap:wrap;gap:0 10px}
+.account-entry-main :is(#login-help,#password-help) {margin-top:-8px}
+.account-actions span {min-width:0;flex:1 1 auto}
+.customer-area #requests {margin-top:clamp(38px,5vw,80px);scroll-margin:18px}
+.customer-area .request-list>.spread {margin-bottom:18px}
+.desk-disclosure {margin-bottom:var(--desk-space);border-block:1px solid var(--line)}
+.desk-disclosure summary {width:fit-content}
+.desk-disclosure[open] {padding-bottom:18px}
+.desk-disclosure form {max-width:34rem}
+.record-link {display:grid;gap:3px;min-height:44px;align-content:center;justify-items:start;min-width:0;overflow-wrap:anywhere}
+.record-link:hover .order-link,.inventory-link:hover .list-title {text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.record-list .list-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(9.5rem,auto) minmax(8rem,auto);padding:15px 0}
+.record-list .list-row>strong {text-align:right}
+
+/* Read across the row on large screens; preserve each record on one phone screen. */
+.desk-table {table-layout:fixed;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.desk-table :is(th,td) {padding:14px 10px;font-size:.94rem}
+.desk-table th {font-size:.85rem}
+.desk-table :is(th,td):first-child {padding-left:0}
+.desk-table :is(th,td):last-child {padding-right:0}
+.desk-table tr:focus-within {background:var(--soft)}
+@media (min-width:741px) {
+  .orders-table :is(th,td):first-child {width:24%}
+  .orders-table :is(th,td):nth-child(3) {width:19%;text-align:right}
+  .orders-table :is(th,td):last-child {width:18%;text-align:right}
+}
+.import-table th:first-child {width:10%}
+.import-table th:nth-child(3) {width:23%}
+.import-table th:nth-child(4) {width:13%}
+main:has(>.buyer-nav) :is(.import-file,header.page-head+form.panel) {max-width:52rem;background:var(--soft);border:none}
+.product-desk .search {max-width:38rem}
+.product-desk .search input:not([type=checkbox]) {max-width:none;min-width:0;flex:1}
+.product-desk .inventory .list-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(7rem,auto) 8rem auto;
+  gap:var(--grid-gap);
+  padding:12px 0;
+}
+.inventory-link,.inventory-title {display:grid;align-items:center;gap:4px;min-width:0}
+.inventory-link {grid-template-columns:auto minmax(0,1fr);gap:16px}
+.inventory-link .thumb-frame {width:68px;height:68px;border-radius:2px}
+.inventory .inventory-price {text-align:right}
+.inventory .status {justify-self:center}
+.inventory .text-btn {justify-self:end}
+.publication-actions {grid-column:1/-1;display:grid;justify-items:start;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+#product-form .upload-row {flex-wrap:wrap;gap:4px 12px;padding:8px 0;border:0;border-radius:0;border-top:1px solid var(--line)}
+#product-form .upload-row>div:nth-child(2) {flex:1 1 8rem}
+#product-form .upload-row .text-btn {white-space:normal}
+#product-form .upload-row .text-btn:first-of-type {margin-left:auto}
+
+/* Shared 7/5 work area: reading on the left, next action on the right. */
+.desk-grid {
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  align-items:start;
+  gap:var(--desk-space) var(--grid-gap);
+}
+.desk-grid>:first-child {grid-column:span 7}
+.desk-grid>:nth-child(2) {grid-column:span 5}
+.desk-grid .panel,.panel.desk-discussion {
+  padding:var(--desk-space) 0 0;
+  border:0;
+  border-top:1px solid var(--line);
+}
+.desk-grid .panel.desk-aside {
+  background:var(--soft);
+  padding:clamp(16px,2vw,28px);
+  border:0;
+}
+.desk-aside .copy-field {flex-wrap:wrap}
+.desk-aside .copy-field input {flex:1 1 12rem}
+.order-detail .list-row {display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%);align-items:start}
+.order-detail .list-row strong {text-align:right}
+.order-detail .total-row {font-size:1.3rem;flex-wrap:wrap}
+.order-detail>.stack,.request-page.request-detail {gap:var(--desk-space)}
+.desk-discussion .discussion-log {display:grid;gap:12px;padding:0 8px 0 0;max-height:30rem;overflow:auto;min-width:0;overscroll-behavior:contain}
+.desk-message {border:1px solid var(--line);width:fit-content;max-width:min(90%,44rem);padding:12px 16px;overflow-wrap:anywhere}
+.desk-message .spread {gap:4px 16px;margin-bottom:6px}
+.desk-message.own {margin-left:auto;background:var(--soft);border-color:transparent}
+.desk-discussion form .btn {justify-self:start}
+.desk-discussion .field textarea {min-height:90px}
+
+/* Team and homepage editor. The preview iframe keeps the storefront's own styles. */
+.management {padding-bottom:32px;overflow-wrap:anywhere}
+.management .page-title {margin:0 0 8px}
+.management>.subtle {max-width:68ch}
 .team-add,.employee,.reset-pass,.builder-top {display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
-.team-add {background:#f5f4ef;margin:28px 0;padding:24px}
+.team-add {background:var(--soft);margin:var(--desk-space) 0;padding:clamp(16px,2vw,28px)}
 .team-add label,.reset-pass label {flex:1 1 180px;min-width:0}
-.employee {padding:18px 0;border-bottom:1px solid var(--line);align-items:center}
-.employee-info,.builder-top>div {margin-right:auto;display:grid;gap:5px}
-.employee .text-btn,.add-block,.photo-select {display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px}
+.employee {padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.employee-info,.builder-top>div {margin-right:auto;display:grid;gap:5px;min-width:0}
+.employee .text-btn,.add-block,.photo-select {display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:.9rem;min-height:44px}
 .reset-pass {flex-basis:100%}
-.builder-top {margin-bottom:24px;align-items:center}
-.studio {display:grid;grid-template-columns:minmax(320px,350px) minmax(0,1fr);gap:24px;align-items:start}
+.builder-top {margin-bottom:var(--desk-space);align-items:center}
+.studio {display:grid;grid-template-columns:minmax(320px,370px) minmax(0,1fr);gap:var(--grid-gap);align-items:start}
 .controls {display:grid;min-width:0;gap:12px;padding:0;border:0}
-.controls h2 {font-size:19px;font-weight:700;margin:8px 0}
-.editor-row {border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
-.sort-line {display:flex;align-items:center;gap:2px;padding:7px;min-width:0}
-.sort-line button {display:grid;place-items:center;min-height:34px;min-width:32px;border-radius:7px}
-.sort-line button:disabled {opacity:.25}
-.sort-line button:hover,.sort-line button[aria-pressed=true] {background:#e6e5df}
-.sort-line button.block-name,.sort-line strong {flex:1;text-align:left;justify-items:start;padding:4px 8px;font-weight:650;min-width:0}
-.sort-line:has([aria-expanded=true]) {background:#f1f0eb}
-.editor-fields,.slide-edit {display:grid;gap:12px;font-size:14px;padding:14px;min-width:0}
-.slide-edit {padding:8px 0;border-top:1px solid #ddd}
+.controls h2 {font-size:1.25rem;letter-spacing:-.025em;font-weight:700;margin:8px 0}
+.editor-row {border:1px solid var(--line);border-radius:2px;min-width:0}
+.sort-line {display:flex;align-items:center;gap:2px;padding:6px;min-width:0}
+.sort-line button {display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:2px}
+.sort-line button:disabled {opacity:.35;cursor:default}
+.sort-line button:enabled:hover,.sort-line button[aria-pressed=true] {background:var(--line)}
+.sort-line button.block-name,.sort-line strong {flex:1;text-align:left;justify-items:start;padding:4px 8px;font-weight:600;min-width:0}
+.sort-line:has([aria-expanded=true]) {background:var(--soft)}
+.editor-fields,.slide-edit {display:grid;gap:12px;font-size:.9rem;padding:14px;min-width:0}
+.slide-edit {padding:8px 0;border-top:1px solid var(--line)}
 .slide-edit .sort-line {padding:0}
-.editor-fields input:not([type=checkbox]),.editor-fields textarea {display:block;width:100%;min-width:0;margin-top:6px;accent-color:#1a1a19}
-.editor-fields input:not([type=checkbox],[type=range]),.editor-fields textarea {padding:10px;background:white;border:1px solid #ccc;border-radius:7px}
-.controls input[type=color] {width:42px;vertical-align:middle}
-.photo-select {position:relative;cursor:pointer;flex:1;font-size:13px}
-.photo-select img {width:64px;height:48px;object-fit:cover;border-radius:6px}
+.editor-fields input:not([type=checkbox]),.editor-fields textarea {display:block;width:100%;min-width:0;margin-top:6px;accent-color:var(--ink)}
+.editor-fields>button {min-height:44px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.controls input[type=range] {min-height:44px}
+.controls input[type=color]:not([type=checkbox]):not([type=radio]) {width:44px;height:44px;padding:3px;vertical-align:middle}
+.photo-select {position:relative;cursor:pointer;min-width:0}
+.photo-select img {width:64px;height:48px;object-fit:cover;border-radius:2px}
 .photo-select input {position:absolute;inset:0;opacity:0;cursor:pointer}
-.photo-select:focus-within {outline:2px solid}
-.canvas {position:sticky;top:12px;background:#efeee9;padding:0 16px 16px;border-radius:14px}
-.canvas .sort-line {padding:12px 0}
-.canvas a {font-size:13px;margin-left:12px}
-.canvas iframe {display:block;margin:auto;width:100%;height:74vh;background:white;border:0;box-shadow:0 2px 12px #0001}
-@media(max-width:840px){
+.photo-select:focus-within {outline:3px solid var(--focus);outline-offset:3px}
+.canvas {position:sticky;top:12px;background:var(--soft);padding:0 16px 16px;min-width:0}
+.canvas .sort-line {padding:8px 0}
+.canvas a {display:inline-flex;align-items:center;min-height:44px;font-size:.85rem;margin-left:8px;text-decoration:underline;text-underline-offset:3px}
+.canvas iframe {display:block;margin:auto;width:100%;height:74vh;background:white;border:0}
+.editor-row summary {padding-inline:14px}
+@media (max-width:960px) {
+  .desk-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .desk-grid>:is(:first-child,:nth-child(2)) {grid-column:1/-1}
+  .desk-grid>.panel:first-child {padding-top:0;border-top:0}
   .studio {grid-template-columns:minmax(0,1fr)}
   .canvas {position:static;grid-row:1;padding:0 8px 8px}
   .canvas iframe {height:46svh}
-  .canvas .sort-line {font-size:13px}
-  .canvas a {margin-left:4px;font-size:12px}
-  .team-add {padding:16px}
   .builder-top {gap:8px}
   .builder-top>div {width:100%}
-  .builder-top .btn {padding:10px 13px;font-size:13px}
+  .desk-table.import-table,.import-table tbody {display:block}
+  .import-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .import-table tbody tr {display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .import-table tbody td {display:grid;grid-template-columns:minmax(6rem,30%) minmax(0,1fr);gap:8px;padding:0;border:0}
+  .import-table td::before {content:attr(data-label);font-size:.85rem;color:var(--muted)}
+  .import-table td:last-child:empty {display:none}
 }
-.editor-row summary {padding:12px 14px;font-weight:650;cursor:pointer}
+@media (max-width:740px) {
+  main .buyer-nav {gap:0 2px;padding-block:4px}
+  main .buyer-nav :is(a,button) {font-size:.85rem;padding:6px 8px}
+  .account-actions {width:100%;gap:12px}
+  .customer-area .page-head {gap:8px}
+  .customer-area .request-list>.spread {align-items:start}
+  .record-list .list-row {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-block:14px}
+  .record-list .record-link {grid-column:1/-1}
+  .desk-table.orders-table,.orders-table tbody {display:block}
+  .orders-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .orders-table tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .orders-table tbody tr td {border:0;padding:0}
+  .orders-table tbody td:nth-child(2) {grid-column:1/-1;grid-row:2}
+  .orders-table tbody td:nth-child(3) {grid-row:3;grid-column:1/-1}
+  .orders-table tbody td:last-child {grid-column:2;grid-row:1;text-align:right}
+  .product-desk .inventory .list-row {grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px}
+  .inventory-link {gap:12px;grid-column:1/-1}
+  .inventory .status {justify-self:start;grid-column:1;grid-row:2;padding:2px 8px}
+  .inventory .inventory-price {grid-column:2;grid-row:2}
+  .inventory .text-btn {grid-column:3;grid-row:2}
+  .employee {gap:4px 16px}
+  .employee-info {flex-basis:100%}
+  .canvas .sort-line {font-size:.85rem;flex-wrap:wrap}
+  .canvas a {margin-left:0}
+  .controls .sort-line {flex-wrap:wrap}
+  .controls .sort-line:has(button:nth-of-type(5)) button.block-name {flex-basis:100%}
+  .builder-top .btn {padding:10px 13px}
+  .desk-discussion .spread {gap:8px}
+  .desk-discussion .btn,.team-add .btn {width:100%}
+  .actions.order-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .order-actions .btn {padding-inline:10px;align-self:stretch}
+  .order-actions .btn:only-child {grid-column:1/-1}
+  main:has(>.buyer-nav) .pager,.customer-area .pager {flex-wrap:wrap;gap:8px}
+}

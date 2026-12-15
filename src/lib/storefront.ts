@@ -1,12 +1,12 @@
 import {randomUUID} from "node:crypto";
 import {one,store,type DB} from "./db";
-import {type Home,type HomeState,initialHome,sectionNames,withCategories} from "./home";
+import {type Home,type HomeState,initialHome,legacyCoverImage,publicHome,sectionNames,withCategories} from "./home";
 import {categoryNames} from "./categories";
 import {collections} from "./collections";
 import {normalize} from "./catalog";
 import {Problem,integer,object,type Input} from "./validate";
 
-const builtins=new Set([...Object.values(collections),...initialHome.slides.map(s=>s.image),""]);
+const builtins=new Set([...Object.values(collections),initialHome.slides[0].image,legacyCoverImage,"/hero/living-room.webp","/hero/training.webp",""]);
 const key="home_v1";
 
 async function read(db:DB):Promise<HomeState>{
@@ -55,10 +55,10 @@ function validate(value:unknown,names:string[]):Home{
   if(unique.size!==tiles.length || tiles.some(t=>!names.includes(t.name)) || !tiles.some(t=>t.visible))
     throw new Problem("Проверьте рубрики и оставьте хотя бы одну видимой.");
   const slides=list(data.slides,15).map(slide=>({
-    image:string(slide.image,120,true),alt:string(slide.alt,160,true),position:integer(slide.position, "Положение",100)
+    image:string(slide.image,120,true),alt:string(slide.alt,160),position:integer(slide.position, "Положение",100)
   }));
   const height=integer(data.height,"Высота",100);
-  if(height<30) throw new Problem("Минимальная высота слайдера 30%.");
+  if(height<30) throw new Problem("Минимальная высота 30%.");
   return withCategories({sections,slides,tiles,height,
     brand:string(data.brand,24,true),logo:string(data.logo,120),footer:string(data.footer,250),
     catalogLabel:string(data.catalogLabel,30,true),requestLabel:string(data.requestLabel,36,true),
@@ -67,10 +67,9 @@ function validate(value:unknown,names:string[]):Home{
     accent:color(data.accent),background:color(data.background)},names);
 }
 function images(home:Home,publicOnly=false){
-  const sections=home.sections.filter(s=>!publicOnly||s.visible);
-  const tiles=sections.some(s=>s.kind==="catalog")?home.tiles.filter(t=>!publicOnly||t.visible):[];
-  const slides=sections.some(s=>s.kind==="hero")?home.slides:[];
-  return new Set([{image:home.logo},...sections,...tiles,...slides].map(item=>item.image).filter(src=>!builtins.has(src)));
+  const {logo,sections,tiles,slides}=publicOnly?publicHome(home):home;
+  const blocks=publicOnly?sections.filter(block=>block.kind==="banner"):sections;
+  return new Set([{image:logo},...blocks,...tiles,...slides].map(item=>item.image).filter(src=>!builtins.has(src)));
 }
 export async function saveHome(input:Input){
   const {transaction}=await store();

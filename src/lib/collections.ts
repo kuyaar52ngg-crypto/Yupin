@@ -7,6 +7,7 @@ export const collections: Record<string, string> = {
   "Красота и уход": "/collections/beauty.webp",
   "Спорт": "/collections/sport.webp",
   "Детские товары": "/collections/kids.webp",
+  "Для кухни": "/catalog/chopping-board.webp",
 };
 
-export const defaultCategories = [...Object.keys(collections), "Для кухни"];
+export const defaultCategories = Object.keys(collections);

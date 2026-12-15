@@ -2,11 +2,13 @@
 
 import {useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref} from "react";
 import {ArrowLeft, ArrowRight, ArrowUpRight, Minus, Plus, Search, ShoppingBag, Trash2} from "lucide-react";
+import type {PublicSnapshot} from "@/lib/seo";
 import type {Photo} from "@/lib/catalog";
 import {defaultCategories} from "@/lib/collections";
-import {initialHome,type Home} from "@/lib/home";
+import {coverHeading,coverPhoto,initialHome,isMapCover,type Home} from "@/lib/home";
 import {cartLimit, readCart, useCart, writeCart, type CartItem} from "./shop-cart";
-import {HeroCarousel} from "./hero-carousel";
+import "./store-cover.css";
+import {MarketplaceMap} from "./marketplace-map";
 import {ShopPaths} from "./market-search";
 import "./category-cards.css";
 
@@ -55,12 +57,12 @@ function message(error: unknown) {
   return error instanceof ShopError ? error.message : "Не удалось связаться с магазином. Попробуйте ещё раз.";
 }
 
-function usePublicLoad<T>(url: string | null) {
+function usePublicLoad<T>(url: string | null, initial?:T) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{url: string; revision: number; state: RequestState<T>} | null>(null);
 
   useEffect(() => {
-    if (!url) return;
+    if (!url || (initial!==undefined && revision===0)) return;
     const controller = new AbortController();
     publicApi<T>(url, {signal: controller.signal})
       .then(data => setResult({url, revision, state: {data, error: ""}}))
@@ -71,10 +73,10 @@ function usePublicLoad<T>(url: string | null) {
         }
       });
     return () => controller.abort();
-  }, [url, revision]);
+  }, [url, revision, initial]);
 
   const current = result?.url === url && result?.revision === revision ? result.state : null;
-  return {data: current?.data ?? null, error: current?.error ?? "", retry: () => setRevision(value => value + 1)};
+  return {data: current?.data ?? (revision===0 ? initial : undefined) ?? null, error: current?.error ?? "", retry: () => setRevision(value => value + 1)};
 }
 
 function usePageTitle(title: string) {
@@ -91,10 +93,10 @@ function Image({url, alt, eager = false}: {url?: string; alt: string; eager?: bo
 }
 
 function Back({children}: {children: ReactNode}) {
-  return <a className="back" href="/#catalog"><ArrowLeft className="ico" aria-hidden="true"/>{children}</a>;
+  return <a className="back" href="/?page=1#catalog"><ArrowLeft className="ico" aria-hidden="true"/>{children}</a>;
 }
 
-function Empty({heading, description, link, href = "/#catalog"}: {heading: string; description: string; link?: string; href?: string}) {
+function Empty({heading, description, link, href = "/?page=1#catalog"}: {heading: string; description: string; link?: string; href?: string}) {
   return <section className="empty">
     <h2>{heading}</h2>
     <p className="subtle">{description}</p>
@@ -111,14 +113,16 @@ function PublicLoad({error, retry}: {error: string; retry: () => void}) {
 }
 
 function ProductCard({item, quantity, onError}: {item: Item; quantity: number; onError: (error: string) => void}) {
-  const path = `/product/${item.id}/`;
+  const path = `/product/${item.id}`;
   return <article className="product-card">
-    <a className="card-image" href={path} aria-label={item.name}><Image url={item.thumbnail} alt={item.name}/></a>
-    <div className="card-info">
-      <div><a className="card-name" href={path}>{item.name}</a>
-        <p className="card-summary">{item.description || item.category}</p><p className="card-price">{money.format(item.price)}</p>
+    <a className="card-link" href={path} aria-label={item.name}>
+      <span className="card-image"><Image url={item.thumbnail} alt=""/></span>
+      <div className="card-info">
+        <h2 className="card-name">{item.name}</h2>
+        <p className="card-price">{money.format(item.price)}</p>
       </div>
-    </div>
+    </a>
+    <p className="card-summary">{item.description || item.category}</p>
     <PurchaseControl item={item} quantity={quantity} onError={onError}/>
   </article>;
 }
@@ -127,11 +131,43 @@ function categoryLink(name: string) {
   return `/?${new URLSearchParams({category: name})}#catalog`;
 }
 
+// Choose black or white using relative luminance, including custom builder colors.
+function inkFor(hex:string){
+  const [r,g,b]=[1,3,5].map(offset=>{
+    const c=parseInt(hex.slice(offset,offset+2),16)/255;
+    return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;
+  });
+  return 0.2126*r+0.7152*g+0.0722*b>0.179?"#000":"#fff";
+}
+
+function StoreCover({home,title}:{home:Home;title:string}){
+  const photo=coverPhoto(home);
+  const heading=title.trim()||coverHeading;
+  const map=isMapCover(photo);
+  return <section className="store-cover" data-map={map} aria-labelledby="cover-title">
+    {map?<MarketplaceMap/>:<div className="cover-photo">
+      <img src={photo.image} alt={photo.alt} fetchPriority="high" loading="eager"
+        style={{objectPosition:"50% "+photo.position+"%"}}/>
+    </div>}
+    <h1 id="cover-title" className={heading===coverHeading?"cover-title":"cover-title custom-title"}>
+      {heading===coverHeading?<><span>Товары</span>{" "}<span>из Китая</span></>:<span>{heading}</span>}
+    </h1>
+    <div className="cover-action">
+      <a className="btn" href={home.sections.some(s=>s.kind==="catalog"&&s.visible)?"#catalog":"/?page=1#catalog"}>
+        Смотреть каталог <ArrowRight size={20} aria-hidden="true"/>
+      </a>
+    </div>
+  </section>;
+}
+
 export function Landing({home}:{home:Home}){
   const visible=home.sections.filter(section=>section.visible);
-  return <div className="landing" style={{background:home.background,"--action":home.accent} as React.CSSProperties}>
+  const palette={"--sheet":home.background,"--on-sheet":inkFor(home.background),
+    "--action":home.accent,"--on-action":inkFor(home.accent)} as React.CSSProperties;
+  return <div className="landing" style={palette}>
+    {!visible.some(block=>block.kind==="hero")&&<h1 className="sr-only">{coverHeading}</h1>}
     {visible.map(block=>{
-      if(block.kind==="hero") return <HeroCarousel key={block.id} home={home}/>;
+      if(block.kind==="hero") return <StoreCover key={block.id} home={home} title={block.title}/>;
       if(block.kind==="request") return <ShopPaths key={block.id} title={block.title} body={block.body} catalog={visible.some(s=>s.kind==="catalog")}/>;
       if(block.kind==="banner") return <section key={block.id} className="home-banner wrap">
         {block.image&&<img src={block.image} alt="" loading="lazy"/>}
@@ -150,7 +186,7 @@ export function Landing({home}:{home:Home}){
         <div className="category-cards" style={{"--columns":home.columns} as React.CSSProperties}>
           {home.tiles.filter(tile=>tile.visible).map(({name,image})=>
             <a key={name} className={image?"category-card":"category-text-card"} href={categoryLink(name)}>
-              {image&&<img src={image} alt="" loading="lazy"/>}
+              {image&&<span className="category-photo"><img src={image} alt="" loading="lazy"/></span>}
               <span className={image?"category-card-copy":"spread"}><strong>{name}</strong><ArrowUpRight className="ico" aria-hidden="true"/></span>
             </a>)}
         </div>
@@ -160,7 +196,7 @@ export function Landing({home}:{home:Home}){
   </div>;
 }
 
-function Catalog({searchQuery,home}: {searchQuery: string;home:Home}) {
+function Catalog({searchQuery,home,initial}: {searchQuery: string;home:Home;initial?:CatalogPage}) {
   const search = new URLSearchParams(searchQuery);
   const [toast, setToast] = useState("");
   const items = useCart();
@@ -171,12 +207,11 @@ function Catalog({searchQuery,home}: {searchQuery: string;home:Home}) {
   const query = new URLSearchParams({page: search.get("page") ?? "1"});
   if (term) query.set("q", term);
   if (category) query.set("category", category);
-  const {data, error, retry} = usePublicLoad<CatalogPage>(showLanding ? null : `/api/products?${query}`);
+  const {data, error, retry} = usePublicLoad<CatalogPage>(showLanding ? null : `/api/products?${query}`,initial);
 
-  const categoryList = usePublicLoad<string[]>(showLanding ? null : "/api/categories");
+  const categoryList = usePublicLoad<string[]>(showLanding ? null : "/api/categories",home.tiles.length?home.tiles.map(tile=>tile.name):undefined);
   const categories = categoryList.data ?? defaultCategories;
 
-  usePageTitle("Товары из Китая");
   useEffect(() => {
     if (data && location.hash === "#catalog") document.getElementById("catalog")?.scrollIntoView();
   }, [data]);
@@ -188,7 +223,8 @@ function Catalog({searchQuery,home}: {searchQuery: string;home:Home}) {
 
   function pageURL(page: number) {
     const params = new URLSearchParams(query);
-    params.set("page", String(page));
+    if (category && page===1) params.delete("page");
+    else params.set("page", String(page));
     return `/?${params}#catalog`;
   }
   if(showLanding) return <Landing home={home}/>;
@@ -196,7 +232,7 @@ function Catalog({searchQuery,home}: {searchQuery: string;home:Home}) {
     <section id="catalog" className="catalog">
       {data ? <>
       <div className="page-head section-head">
-        <div><h2 className="section-title">Каталог</h2><span className="small" aria-label="Найдено товаров">{data.total}</span></div>
+        <div><h1 className="section-title">{category && categories.includes(category) ? category : "Каталог"}</h1><span className="small" aria-label="Найдено товаров">{data.total}</span></div>
         <form action="/#catalog" role="search" className="search">
           <input type="search" name="q" defaultValue={term} placeholder="Поиск по товарам" aria-label="Поиск по товарам"/>
           {category && <input type="hidden" name="category" value={category}/>}
@@ -287,11 +323,10 @@ function PurchaseControl({item, quantity, onError}: {item: Item; quantity: numbe
   </div>;
 }
 
-function Product({id}: {id: string}) {
-  const {data: item, error, retry} = usePublicLoad<Item>(`/api/products/${encodeURIComponent(id)}`);
+function Product({id,initial}: {id: string;initial?:Item}) {
+  const {data: item, error, retry} = usePublicLoad<Item>(`/api/products/${encodeURIComponent(id)}`,initial);
   const [index, setIndex] = useState(0), [toast, setToast] = useState("");
   const quantity = useCart()?.find(row => row.id === item?.id)?.quantity ?? 0;
-  usePageTitle(item?.name ?? "Карточка товара");
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 2700);
@@ -314,9 +349,10 @@ function Product({id}: {id: string}) {
       <div className="detail-info">
         <p className="sku">Артикул {item.sku}</p>
         <h1 className="display">{item.name}</h1>
-        <p className="price-large">{money.format(item.price)}</p><p className="description">{item.description}</p>
+        <p className="price-large">{money.format(item.price)}</p>
         <PurchaseControl item={item} quantity={quantity} onError={setToast}/>
-        <a className="text-btn justify-self-start" href="/cart/">Перейти в корзину</a>
+        {quantity>0&&<a className="text-btn justify-self-start" href="/cart/">Перейти в корзину</a>}
+        {item.description&&<div className="product-description"><h2>Описание</h2><p className="description">{item.description}</p></div>}
       </div>
     </article>
     <p className={toast ? "toast" : "sr-only"} role="status">{toast}</p>
@@ -442,18 +478,19 @@ function Cart() {
     {items === null ? <p className="loading" role="status">Загружаем корзину…</p> : items.length ? <div className="checkout-layout">
       <div className="stack"><div id="cart-list" className="list">
         {items.map(item => <div key={item.id} className="list-row cart-row">
-          <div className="thumb-frame"><Image url={item.thumbnail} alt={item.name}/></div>
+          <div className="thumb-frame"><Image url={item.thumbnail} alt=""/></div>
           <div className="grow">
             <a className="list-title" href={`/product/${item.id}/`}>{item.name}</a>
             <p className="small">{money.format(item.price)} за шт.</p>
             <button className="text-btn" type="button" disabled={submitting} onClick={() => adjust(item.id, null)}>Удалить</button>
           </div>
           <Stepper name={item.name} quantity={item.quantity} disabled={submitting} change={quantity => adjust(item.id, quantity)}/>
-          <strong>{money.format(item.price * item.quantity)}</strong>
+          <strong className="line-total">{money.format(item.price * item.quantity)}</strong>
         </div>)}
       </div></div>
       <form id="checkout" className="panel stack" onSubmit={submit}>
         <h2>Оформление заказа</h2>
+        <p className="subtle">Байер свяжется с вами, чтобы уточнить доставку.</p>
         <label className="field">Имя<input name="name" required maxLength={120} autoComplete="given-name"
           value={draft.name} onChange={event => updateDraft("name", event.currentTarget.value)}/></label>
         <label className="field">Способ связи<select name="contact_type" value={draft.contact_type}
@@ -475,10 +512,10 @@ function Cart() {
   </>;
 }
 
-export function PublicShop({segments,searchQuery="",home=initialHome}: {segments:string[];searchQuery?:string;home?:Home}) {
+export function PublicShop({segments,searchQuery="",home=initialHome,initial}: {segments:string[];searchQuery?:string;home?:Home;initial?:PublicSnapshot}) {
   const [section, id] = segments;
-  if (section === "product" && /^\d+$/.test(id ?? "")) return <Product key={id} id={id}/>;
+  if (section === "product" && /^\d+$/.test(id ?? "")) return <Product key={id} id={id} initial={initial?.product}/>;
   if (section === "cart") return <Cart/>;
-  if (!section) return <Catalog searchQuery={searchQuery} home={home}/>;
+  if (!section) return <Catalog searchQuery={searchQuery} home={home} initial={initial?.catalog}/>;
   return <Empty heading="Страница не найдена" description="Вернитесь в каталог, чтобы продолжить покупки." link="На витрину"/>;
 }

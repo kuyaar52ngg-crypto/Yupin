@@ -4,6 +4,8 @@ import {ArrowLeft, Search} from "lucide-react";
 import {useState,type FormEvent,type ReactNode} from "react";
 import {api,ErrorBox,errorText,money,Pager,useLoad} from "./ui";
 
+import "./management.css";
+
 const productsPath="/buyer/products/";
 const productsAPI="/api/buyer/products";
 type ProductPhoto={id:string;url:string;thumbnail:string};
@@ -34,21 +36,27 @@ function ProductList(){
       <div className="heading-count"><h1 className="page-title">Товары</h1><span className="small">{data.total}</span></div>
       <a className="btn" href={productsPath+"new/"}>Добавить товар</a>
     </div>
-    <div className="panel stack">
+    <div className="product-desk stack">
       <form action={productsPath} role="search" className="search">
         <input name="q" type="search" aria-label="Поиск по товарам" placeholder="Поиск по товарам" defaultValue={search}/>
         <button aria-label="Найти товары"><Search className="ico" aria-hidden="true"/></button>
       </form>
       {data.items.length?
-        <div className="list">{data.items.map(item=>{
+        <ul className="list inventory">{data.items.map(item=>{
           const url=productsPath+item.id+"/";
-          return <div className="list-row flex-wrap sm:flex-nowrap" key={item.id}>
-            <a className="thumb-frame" href={url} aria-label={item.name}><ProductImage url={item.thumbnail} name=""/></a>
-            <div className="grow min-w-0 break-words"><a className="list-title" href={url}>{item.name}</a><p className="sku">{item.sku} · {money(item.price)}</p></div>
+          return <li className="list-row" key={item.id}>
+            <a className="inventory-link" href={url}>
+              <span className="thumb-frame"><ProductImage url={item.thumbnail} name=""/></span>
+              <span className="inventory-title">
+                <span className="list-title">{item.name}</span>
+                <span className="sku">{item.sku}</span>
+              </span>
+            </a>
+            <strong className="inventory-price">{money(item.price)}</strong>
             <span className={"status"+(item.published?"":" muted")}>{item.published?"На витрине":"Скрыт"}</span>
-            <a className="text-btn" href={url}>Изменить</a>
-          </div>;
-        })}</div>:<div className="empty"><h2>Товаров не найдено</h2><p>Добавьте товар или измените поисковый запрос.</p></div>}
+            <a className="text-btn" href={url} aria-label={`Изменить: ${item.name}`}>Изменить</a>
+          </li>;
+        })}</ul>:<div className="empty"><h2>Товаров не найдено</h2><p>Добавьте товар или измените поисковый запрос.</p></div>}
       <Pager data={data} target={productsPath+query}/>
     </div>
   </>}</Load>;
@@ -130,15 +138,15 @@ function ProductEditor({product}:{product?:Product}){
   return <>
     <a className="back" href={productsPath}><ArrowLeft className="ico" aria-hidden="true"/>К товарам</a>
     <div className="page-head"><h1 className="page-title">{product?"Изменить товар":"Новый товар"}</h1></div>
-    <details className="panel mb-4">
-      <summary className="cursor-pointer">Создать рубрику</summary>
+    <details className="desk-disclosure">
+      <summary>Создать рубрику</summary>
       <form className="stack mt-4" onSubmit={addCategory}>
         <label className="field">Название рубрики<input name="name" required maxLength={64}/></label>
         <ErrorBox error={categoryError}/>
         <div className="actions"><button className="btn secondary" disabled={creatingCategory}>{creatingCategory?"Создаём…":"Создать рубрику"}</button></div>
       </form>
     </details>
-    <form id="product-form" className="checkout-layout" onSubmit={submit}>
+    <form id="product-form" className="desk-grid" onSubmit={submit}>
       <div className="panel stack">
         <h2>Карточка товара</h2>
         <label className="field">Название<input name="name" required maxLength={160} defaultValue={product?.name}/></label>
@@ -154,17 +162,11 @@ function ProductEditor({product}:{product?:Product}){
         </label>
         <ErrorBox error={categoriesError}/>
         <label className="field">Описание<textarea name="description" rows={5} maxLength={5000} required defaultValue={product?.description}/></label>
-        <label className="inline-check"><input name="published" type="checkbox" defaultChecked={product?.published}/> Опубликовать на витрине</label>
-        <ErrorBox error={error}/>
-        <div className="actions">
-          <button type="submit" className="btn" disabled={saving||photos.some(row=>row.state==="loading")}>{saving?"Сохраняем…":"Сохранить товар"}</button>
-          <a className="btn secondary" href={productsPath}>Отмена</a>
-        </div>
       </div>
-      <section className="panel stack min-w-0">
+      <section className="panel stack desk-aside">
         <h2>Фотографии</h2>
-        <label className="field">Добавить фото<input id="file-picker" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event=>{pick(event.currentTarget.files);event.currentTarget.value="";}}/></label>
-        <p className="label-note">До 12 фото, JPG, PNG или WebP, до 3 МБ каждое. Обложка будет видна в каталоге.</p>
+        <label className="field">Добавить фото<input id="file-picker" type="file" aria-describedby="photo-requirements" accept="image/jpeg,image/png,image/webp" multiple onChange={event=>{pick(event.currentTarget.files);event.currentTarget.value="";}}/></label>
+        <p id="photo-requirements" className="label-note">До 12 фото, JPG, PNG или WebP, до 3 МБ каждое. Обложка будет видна в каталоге.</p>
         <ErrorBox error={limitError}/>
         <div id="upload-list" className="upload-list" aria-live="polite">
           {photos.map(row=><div className="upload-row" key={row.key}>
@@ -178,6 +180,14 @@ function ProductEditor({product}:{product?:Product}){
           </div>)}
         </div>
       </section>
+      <div className="publication-actions">
+        <label className="inline-check"><input name="published" type="checkbox" defaultChecked={product?.published}/> Опубликовать на витрине</label>
+        <ErrorBox error={error}/>
+        <div className="actions">
+          <button type="submit" className="btn" disabled={saving||photos.some(row=>row.state==="loading")}>{saving?"Сохраняем…":"Сохранить товар"}</button>
+          <a className="btn secondary" href={productsPath}>Отмена</a>
+        </div>
+      </div>
     </form>
   </>;
 }
@@ -213,7 +223,7 @@ function ExcelImport(){
 
   return <>
     <div className="page-head"><h1 className="page-title">Импорт из Excel</h1><a className="btn secondary" href="/api/buyer/import/template/" download>Скачать шаблон XLSX</a></div>
-    <form className="panel stack" onSubmit={readFile}>
+    <form className="panel stack import-file" onSubmit={readFile}>
       <h2>Подготовить товары</h2>
       <p>Новые артикулы будут сохранены как скрытые. При обновлении существующего товара его видимость сохранится.</p>
       <label className="field narrow">Файл Excel<input type="file" name="file" accept=".xlsx" required disabled={pending} onChange={event=>{
@@ -231,16 +241,22 @@ function ExcelImport(){
         <p>Создано товаров: {result.created}. Обновлено: {result.updated}. Строк с ошибками: {result.errors}.</p>
         <a className="text-btn" href={productsPath}>К списку товаров</a>
       </div>:preview&&<>
-        <div className="page-head"><h2 className="section-title">Предпросмотр</h2></div>
-        <div className="panel stack">
-          <div className="table-scroll"><table>
-            <thead><tr><th>Строка</th><th>Артикул</th><th>Товар</th><th>Цена</th><th>Действие</th><th>Причина ошибки</th></tr></thead>
+        <h2 className="desk-heading">Предпросмотр</h2>
+        <div className="stack">
+          <table className="desk-table import-table" aria-label="Предпросмотр импорта">
+            <thead><tr>
+              <th scope="col">Строка</th><th scope="col">Артикул</th><th scope="col">Товар</th>
+              <th scope="col">Цена</th><th scope="col">Действие</th><th scope="col">Причина ошибки</th>
+            </tr></thead>
             <tbody>{preview.rows.map(row=><tr key={row.row}>
-              <td>{row.row}</td><td>{row.sku}</td><td>{row.name}</td><td>{row.price}</td>
-              <td><span className={"status"+(row.action==="error"?" error-badge":"")}>{actionLabels[row.action]}</span></td>
-              <td>{row.error}</td>
+              <td data-label="Строка">{row.row}</td>
+              <td data-label="Артикул">{row.sku}</td>
+              <td data-label="Товар">{row.name}</td>
+              <td data-label="Цена">{row.price}</td>
+              <td data-label="Действие"><span className={"status"+(row.action==="error"?" error-badge":"")}>{actionLabels[row.action]}</span></td>
+              <td data-label="Ошибка">{row.error}</td>
             </tr>)}</tbody>
-          </table></div>
+          </table>
           <div className="actions"><button type="button" className="btn" id="confirm-import" disabled={!valid||pending} onClick={()=>void confirm()}>Импортировать строки ({valid})</button></div>
         </div>
       </>}

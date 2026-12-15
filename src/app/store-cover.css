@@ -1,0 +1,118 @@
+/* The two outside tracks share the same gutters as .wrap. The photo uses the
+   last track too, so it reaches the edge without relying on viewport hacks. */
+.landing {
+  background:var(--sheet);
+  color:var(--on-sheet);
+}
+.landing .btn:not(.secondary) {
+  background:var(--action);
+  color:var(--on-action);
+  border-color:currentColor;
+}
+.landing .btn:not(.secondary):hover {text-decoration:underline; text-underline-offset:4px}
+.landing :focus-visible {outline:2px solid white; outline-offset:2px; box-shadow:0 0 0 6px black}
+.store-cover {
+  display:grid;
+  grid-template-columns:var(--edge) repeat(12,minmax(0,1fr)) var(--edge);
+  grid-template-rows:auto auto;
+  min-height:clamp(490px,min(52vw,80svh),900px);
+  isolation:isolate;
+}
+.cover-photo {
+  grid-area:1 / 8 / -1 / -1;
+  position:relative;
+  background:var(--soft);
+}
+.cover-photo img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.cover-title {
+  z-index:1;
+  grid-area:1 / 2 / 2 / span 8;
+  align-self:end;
+  font-size:min(13.4vw,228px);
+  font-weight:700;
+  letter-spacing:-.028em;
+  line-height:.91;
+  margin-left:-.045em;
+  padding-top:clamp(66px,9vw,155px);
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.cover-title:not(.custom-title) span {display:block}
+.cover-title.custom-title {
+  font-size:min(9.5vw,162px);
+  line-height:.96;
+  letter-spacing:-.045em;
+}
+/* Give the atlas seven columns. Only the stock two-line title may
+   overlap its western edge; arbitrary CMS copy uses a separate track. */
+@media (min-width:671px) {
+  .store-cover[data-map=true] {min-height:clamp(410px,min(48vw,78svh),830px)}
+  .store-cover[data-map=true] .cover-title {
+    grid-column-end:span 6;
+    font-size:min(10vw,172px);
+  }
+  .store-cover[data-map=true] .cover-title.custom-title {
+    grid-column-end:span 5;
+    font-size:min(7vw,120px);
+  }
+}
+/* For arbitrary uploaded photos, paper follows the glyph lines instead of
+   relying on the colour or focal point of the picture. */
+.store-cover[data-map=false] .cover-title span {
+  display:inline;
+  background:var(--sheet);
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+.store-cover[data-map=false] .cover-title:not(.custom-title) span:first-child::after {
+  content:"\A";
+  white-space:pre;
+}
+.cover-action {
+  grid-area:2 / 2 / -1 / span 5;
+  align-self:start;
+  margin-top:clamp(36px,4.2vw,80px);
+  padding-bottom:clamp(66px,9vw,155px);
+}
+.cover-action .btn {
+  font-size:1rem;
+  min-height:56px;
+  padding-inline:24px;
+  gap:clamp(18px,2.5vw,44px);
+}
+.cover-action .btn svg {flex:none}
+@media (max-width:670px) {
+  .store-cover {
+    grid-template-columns:var(--edge) repeat(4,minmax(0,1fr)) var(--edge);
+    grid-template-rows:auto auto auto;
+    min-height:0;
+  }
+  .cover-title {
+    grid-area:1 / 2 / 2 / -2;
+    font-size:21.65vw;
+    padding-top:clamp(28px,8vw,52px);
+  }
+  .store-cover[data-map=true] .cover-title:not(.custom-title) {font-size:17.5vw}
+  .cover-title.custom-title {font-size:15vw}
+  .cover-photo {
+    grid-area:2 / 3 / 3 / -1;
+    margin-top:-8vw;
+    height:min(84vw,530px);
+  }
+  .cover-action {
+    grid-area:3 / 2 / -1 / -2;
+    margin-top:22px;
+    padding-bottom:0;
+  }
+  .cover-action .btn {width:100%;justify-content:space-between}
+}
+@media (max-width:430px) and (max-height:700px) {
+  .store-cover[data-map=true] .cover-title {padding-top:16px}
+  .store-cover[data-map=true] .cover-action {margin-top:8px}
+}
