@@ -5,6 +5,7 @@ import {useRouter} from "next/navigation";
 import type {Chat, ChatSource} from "@/lib/chat";
 import type {SourceMessage} from "@/lib/orders";
 import {api, ErrorBox, errorText, money} from "./ui";
+import "./management.css";
 
 type Format = "telegram" | "whatsapp" | "text";
 type ContactType = "email" | "phone" | "telegram";

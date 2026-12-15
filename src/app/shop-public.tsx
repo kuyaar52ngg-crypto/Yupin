@@ -10,6 +10,7 @@ import {cartLimit, readCart, useCart, writeCart, type CartItem} from "./shop-car
 import "./store-cover.css";
 import {MarketplaceMap} from "./marketplace-map";
 import {ShopPaths} from "./market-search";
+import {CategoryCover} from "./category-cover";
 import "./category-cards.css";
 
 interface Item {
@@ -186,7 +187,7 @@ export function Landing({home}:{home:Home}){
         <div className="category-cards" style={{"--columns":home.columns} as React.CSSProperties}>
           {home.tiles.filter(tile=>tile.visible).map(({name,image})=>
             <a key={name} className={image?"category-card":"category-text-card"} href={categoryLink(name)}>
-              {image&&<span className="category-photo"><img src={image} alt="" loading="lazy"/></span>}
+              {image&&<CategoryCover image={image} columns={home.columns}/>}
               <span className={image?"category-card-copy":"spread"}><strong>{name}</strong><ArrowUpRight className="ico" aria-hidden="true"/></span>
             </a>)}
         </div>

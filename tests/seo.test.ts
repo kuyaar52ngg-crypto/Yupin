@@ -160,9 +160,22 @@ test("robots разрешает чтение noindex; sitemap содержит �
   delete process.env.VERCEL_ENV;
 });
 
-test("из заказа покупателя ссылка ведёт к товарам, а не к рубрикам на главной",async()=>{
-  const order=await html(["track","test-order"]);
+test("из заказа покупателя ссылка ведёт к товарам, а не к рубрикам на главной",async t=>{
+  // Unlike Next, renderToStaticMarkup does not wait for a next/dynamic import.
+  const order=await t.waitFor(async()=>{
+    const body=await html(["track","test-order"]);
+    assert.match(body,/<h1[^>]*>Отслеживание заказа<\/h1>/);
+    return body;
+  });
   assert.equal(order.match(/<a [^>]*href="([^"]+)"[^>]*>(?:<[^>]+>)*В каталог<\/a>/)?.[1],"/?page=1#catalog");
+});
+
+test("заявка по ссылке отрисовывается на сервере после загрузки своего модуля",async t=>{
+  await t.waitFor(async()=>{
+    const body=await html(["request"]);
+    assert.match(body,/<h1[^>]*>Заказать по ссылке<\/h1>/);
+    assert.match(body,/<form\b/);
+  });
 });
 
 test("сбой каталога: закрытые метаданные и ошибка страницы вместо пустого каталога или 404",async()=>{

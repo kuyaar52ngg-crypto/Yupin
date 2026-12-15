@@ -34,7 +34,6 @@ next-env.d.ts
 *.p12
 *.pfx
 *.env
-*.env.local
 /.secrets/
 /supabase/.temp/
 /supabase/.branches/

@@ -1,5 +1,4 @@
 import {randomUUID} from "node:crypto";
-import sharp from "sharp";
 import {categoryNames} from "./categories";
 import {one, now, store, type DB} from "./db";
 import {integer, MAX_PHOTO, MAX_PRICE, Problem, skuValue, text, uuid, type Input} from "./validate";
@@ -9,6 +8,7 @@ export interface Photo {id:string; url:string; thumbnail:string}
 export function photo(id:string):Photo {return {id,url:`/media/${id}/full`,thumbnail:`/media/${id}/thumb`};}
 export async function normalize(buffer:Buffer) {
   if (buffer.length>MAX_PHOTO) throw new Problem("Выберите изображение до 3 МБ.");
+  const {default:sharp} = await import("sharp");
   try {
     const input = sharp(buffer,{limitInputPixels:20_000_000});
     if (!["jpeg","png","webp"].includes((await input.metadata()).format ?? "")) throw new Error();

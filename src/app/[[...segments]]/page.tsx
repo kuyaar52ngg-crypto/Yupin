@@ -3,19 +3,15 @@ import {loadPublic,privateMetadata,publicFilters,storefrontJson,storefrontMetada
 import {emailEnabled,linkedCustomer} from "@/lib/email-auth";
 import {publicHome} from "@/lib/home";
 import {homeState} from "@/lib/storefront";
-import {Team} from "../team";
-import {Builder,Preview} from "../builder";
 import {headers} from "next/headers";
 import {notFound,redirect,unstable_rethrow} from "next/navigation";
 import {session} from "@/lib/auth";
 import {BuyerNav, Shell} from "../shop-shell";
-import {BuyerOrders, OrderDetail} from "../shop-orders";
 import {PublicShop} from "../shop-public";
-import {StaffShop} from "../shop-staff";
-import {ChatImport} from "../shop-chat";
-import {CustomerAccount,SignIn} from "../shop-account";
-
-import {RequestForm,RequestPage,RequestsList} from "../shop-requests";
+import {
+  Builder, BuyerOrders, ChatImport, CustomerAccount, OrderDetail, Preview,
+  RequestForm, RequestPage, RequestsList, SignIn, StaffShop, Team,
+} from "../shop-routes";
 
 export const dynamic="force-dynamic";
 const readStorefront=cache(homeState);
